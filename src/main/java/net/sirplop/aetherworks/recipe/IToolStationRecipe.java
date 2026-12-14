@@ -1,12 +1,11 @@
 package net.sirplop.aetherworks.recipe;
 
-import com.rekindled.embers.recipe.FluidIngredient;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraftforge.items.wrapper.RecipeWrapper;
+import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
 import net.sirplop.aetherworks.AWRegistry;
 
 import java.util.List;
@@ -25,7 +24,7 @@ public interface IToolStationRecipe extends Recipe<RecipeWrapper> {
     }
 
     @Override
-    public default ItemStack getResultItem(RegistryAccess registry) {
+    public default ItemStack getResultItem(HolderLookup.Provider registry) {
         return getResultItem();
     }
 

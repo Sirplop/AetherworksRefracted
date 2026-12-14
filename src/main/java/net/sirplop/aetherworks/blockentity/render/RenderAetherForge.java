@@ -7,8 +7,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.blockentity.AetherForgeBlockEntity;
 import net.sirplop.aetherworks.util.FaceRendererUtil;
@@ -16,7 +19,7 @@ import net.sirplop.aetherworks.util.FaceRendererUtil;
 public class RenderAetherForge implements BlockEntityRenderer<AetherForgeBlockEntity> {
     public RenderAetherForge(BlockEntityRendererProvider.Context context)  { }
 
-    public static final ResourceLocation LOCATION_FORGE_OVERLAY = new ResourceLocation(Aetherworks.MODID, "textures/block/forge/forge_overlay.png");
+    public static final ResourceLocation LOCATION_FORGE_OVERLAY = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/block/forge/forge_overlay.png");
     //public static final float[] COLOR = {1, 1, 1, 1};
     public static final int[] LIGHTMAP = {240, 240};
 
@@ -66,5 +69,11 @@ public class RenderAetherForge implements BlockEntityRenderer<AetherForgeBlockEn
         FaceRendererUtil.renderFace(Direction.SOUTH, overlayBuffer, poseStack, color, LIGHTMAP, 0, 1, uv0, uv1, 3, 1, 1);
         poseStack.translate(-posShift, 0, -posShift);
         FaceRendererUtil.renderFace(Direction.WEST, overlayBuffer, poseStack, color, LIGHTMAP, 0, 1, uv0, uv1, 1, 1, 3);
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(AetherForgeBlockEntity blockEntity) {
+        return new AABB(blockEntity.getBlockPos().above(1).north(2).east(2).getBottomCenter(),
+                blockEntity.getBlockPos().south(2).west(2).getBottomCenter());
     }
 }

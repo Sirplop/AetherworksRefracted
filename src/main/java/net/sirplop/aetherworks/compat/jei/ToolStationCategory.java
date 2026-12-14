@@ -1,11 +1,9 @@
 package net.sirplop.aetherworks.compat.jei;
 
 import com.rekindled.embers.RegistryManager;
-import com.rekindled.embers.compat.jei.IngotTooltipCallback;
 import com.rekindled.embers.gui.GuiCodex;
 import com.rekindled.embers.util.Misc;
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -25,7 +23,6 @@ import net.minecraft.world.phys.Vec3;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.Aetherworks;
-import net.sirplop.aetherworks.recipe.IMetalFormerRecipe;
 import net.sirplop.aetherworks.recipe.IToolStationRecipe;
 
 import java.util.List;
@@ -35,7 +32,7 @@ public class ToolStationCategory implements IRecipeCategory<IToolStationRecipe> 
     private final IDrawable background;
     private final IDrawable icon;
     public static Component title = Component.translatable(Aetherworks.MODID + ".jei.recipe.tool_station");
-    public static ResourceLocation texture = new ResourceLocation(Aetherworks.MODID, "textures/gui/jei_tool_station.png");
+    public static ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/gui/jei_tool_station.png");
 
     public ToolStationCategory(IGuiHelper helper) {
         background = helper.createDrawable(texture, 0, 0, 117, 60);
@@ -53,13 +50,18 @@ public class ToolStationCategory implements IRecipeCategory<IToolStationRecipe> 
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public IDrawable getIcon() {
+        return icon;
     }
 
     @Override
-    public IDrawable getIcon() {
-        return icon;
+    public int getWidth() {
+        return 117;
+    }
+
+    @Override
+    public int getHeight() {
+        return 60;
     }
 
     @Override
@@ -86,6 +88,9 @@ public class ToolStationCategory implements IRecipeCategory<IToolStationRecipe> 
     @Override
     public void draw(IToolStationRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         Font fontRenderer = Minecraft.getInstance().font;
+
+        background.draw(guiGraphics);
+
         //number of hits
         GuiCodex.drawTextGlowing(fontRenderer, guiGraphics,
                 Component.translatable(Aetherworks.MODID + ".jei.recipe.tool_station.hits", AWConfig.FORGE_TOOL_STATION_MAX_HITS.get()).getVisualOrderText(),

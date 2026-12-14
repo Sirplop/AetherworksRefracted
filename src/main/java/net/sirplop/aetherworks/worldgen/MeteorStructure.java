@@ -1,15 +1,12 @@
 package net.sirplop.aetherworks.worldgen;
 
 import com.google.common.math.StatsAccumulator;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -21,7 +18,7 @@ import java.util.Optional;
 // This is basically a heavily modified Applied Energistics 2 meteorite.
 public class MeteorStructure extends Structure {
 
-    public static final Codec<MeteorStructure> CODEC = simpleCodec(MeteorStructure::new);
+    public static final MapCodec<MeteorStructure> CODEC = simpleCodec(MeteorStructure::new);
     public static StructureType<MeteorStructure> TYPE = () -> MeteorStructure.CODEC;
 
 
@@ -46,6 +43,14 @@ public class MeteorStructure extends Structure {
         return TYPE;
     }
 
+    public static float[] rollMeteorSizes(RandomSource random) {
+        final float meteorScale = 1.0f;
+        float x = (random.nextFloat() * 4.0f + 1) * meteorScale;
+        float y = (random.nextFloat() * 3.0f + 2) * meteorScale; //our meteor is not quite a sphere!
+        float z = (random.nextFloat() * (x > meteorScale * 2.5f ? 2.0f : 4.0f) + 1) * meteorScale;
+        return new float[]{x, y, z};
+    }
+
     private static void generatePieces(StructurePiecesBuilder piecesBuilder, GenerationContext context) {
         ChunkPos chunkPos = context.chunkPos();
         RandomSource random = context.random();
@@ -54,9 +59,11 @@ public class MeteorStructure extends Structure {
 
         final int centerX = chunkPos.getMinBlockX() + 4 + random.nextInt(8);
         final int centerZ = chunkPos.getMinBlockZ() + 4 + random.nextInt(8);
-        final float meteoriteXSize = random.nextFloat() * 4.0f + 1;
-        final float meteoriteYSize = random.nextFloat() * 3.0f + 2; //our meteor is not quite a sphere!
-        final float meteoriteZSize = random.nextFloat() * (meteoriteXSize > 2.5f ? 2.0f : 4.0f) + 1;
+
+        float[] sizes = rollMeteorSizes(random);
+        final float meteoriteXSize = sizes[0];
+        final float meteoriteYSize = sizes[1];
+        final float meteoriteZSize = sizes[2];
 
         var t2 = generator.getBiomeSource().getBiomesWithin(centerX, generator.getSeaLevel(), centerZ, 4,
                 context.randomState().sampler());

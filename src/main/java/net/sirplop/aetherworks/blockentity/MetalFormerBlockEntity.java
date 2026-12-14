@@ -2,11 +2,15 @@ package net.sirplop.aetherworks.blockentity;
 
 import com.rekindled.embers.Embers;
 import com.rekindled.embers.api.tile.IExtraCapabilityInformation;
+import com.rekindled.embers.blockentity.FluidHandlerBlockEntity;
+import com.rekindled.embers.compat.legacy.capabilities.Capability;
+import com.rekindled.embers.compat.legacy.capabilities.ForgeCapabilities;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import com.rekindled.embers.util.EmbersColors;
 import com.rekindled.embers.util.Misc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -14,15 +18,10 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.FluidHandlerBlockEntity;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.recipe.IMetalFormerRecipe;
 import net.sirplop.aetherworks.recipe.MetalFormerContext;
@@ -59,26 +58,26 @@ public class MetalFormerBlockEntity extends FluidHandlerBlockEntity implements I
             return 1;
         }
     };
-    public LazyOptional<IItemHandler> holder = LazyOptional.of(() -> inventory);
+
     @Override
-    public void load(CompoundTag nbt) {
-        super.load(nbt);
-        inventory.deserializeNBT(nbt.getCompound("inventory"));
+    public void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        inventory.deserializeNBT(registries, nbt.getCompound("inventory"));
         progress = nbt.getInt("progress");
     }
 
     @Override
-    public void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
-        nbt.put("inventory", inventory.serializeNBT());
+    public void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+        super.saveAdditional(nbt, registries);
+        nbt.put("inventory", inventory.serializeNBT(registries));
         nbt.putInt("progress", progress);
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag nbt = super.getUpdateTag();
-        this.tank.writeToNBT(nbt);
-        nbt.put("inventory", inventory.serializeNBT());
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag nbt = super.getUpdateTag(registries);
+        this.tank.writeToNBT(registries, nbt);
+        nbt.put("inventory", inventory.serializeNBT(registries));
         nbt.putInt("progress", progress);
         return nbt;
     }
@@ -101,13 +100,6 @@ public class MetalFormerBlockEntity extends FluidHandlerBlockEntity implements I
     }
 
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!this.remove && cap == ForgeCapabilities.ITEM_HANDLER) {
-            return ForgeCapabilities.ITEM_HANDLER.orEmpty(cap, holder);
-        }
-        return super.getCapability(cap, side);
-    }
-    @Override
     public boolean hasCapabilityDescription(Capability<?> capability) {
         return capability == ForgeCapabilities.FLUID_HANDLER || capability == ForgeCapabilities.ITEM_HANDLER;
     }
@@ -118,12 +110,6 @@ public class MetalFormerBlockEntity extends FluidHandlerBlockEntity implements I
             strings.add(IExtraCapabilityInformation.formatCapability(EnumIOType.INPUT, Embers.MODID + ".tooltip.goggles.fluid", null));
         else if (capability == ForgeCapabilities.ITEM_HANDLER)
             strings.add(IExtraCapabilityInformation.formatCapability(EnumIOType.BOTH, Embers.MODID + ".tooltip.goggles.item", null));
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        holder.invalidate();
     }
 
     @Override

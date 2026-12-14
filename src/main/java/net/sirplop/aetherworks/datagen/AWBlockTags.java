@@ -5,14 +5,12 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.data.BlockTagsProvider;
-import net.minecraftforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.data.BlockTagsProvider;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.Aetherworks;
 import org.jetbrains.annotations.Nullable;
@@ -24,20 +22,20 @@ public class AWBlockTags  extends BlockTagsProvider {
     public AWBlockTags(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
         super(output, lookupProvider, Aetherworks.MODID, existingFileHelper);
     }
-    public static final TagKey<Block> NEEDS_AETHERIUM_TOOL = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "needs_aetherium_tool"));
-    public static final TagKey<Block> SCULK_AXE_MINEABLE = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "sculk_axe_mineable"));
-    public static final TagKey<Block> FORGE_HEATER_BELOW = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "forge_heater_below"));
-    public static final TagKey<Block> FORGE_COOLER_BELOW = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "forge_cooler_below"));
-    public static final TagKey<Block> BLOCK_AETHERIUM = BlockTags.create(new ResourceLocation("forge", "storage_blocks/aetherium"));
-    public static final TagKey<Block> BLOCK_SHARDS = BlockTags.create(new ResourceLocation("forge", "storage_blocks/raw_aetherium"));
+    public static final TagKey<Block> NEEDS_AETHERIUM_TOOL = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "needs_aetherium_tool"));
+    public static final TagKey<Block> SCULK_AXE_MINEABLE = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "sculk_axe_mineable"));
+    public static final TagKey<Block> FORGE_HEATER_BELOW = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "forge_heater_below"));
+    public static final TagKey<Block> FORGE_COOLER_BELOW = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "forge_cooler_below"));
+    public static final TagKey<Block> BLOCK_AETHERIUM = BlockTags.create(ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/aetherium"));
+    public static final TagKey<Block> BLOCK_SHARDS = BlockTags.create(ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/raw_aetherium"));
 
-    public static final TagKey<Block> DROPS_GEODES = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "drops_geodes"));
-    public static final TagKey<Block> HOVH_RIGHTCLICK = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "hovh_rightclick"));
-    public static final TagKey<Block> SOIC_BANNED = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "soic_banned"));
-    public static final TagKey<Block> AOSA_ALLOWED = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "aosa_allowed"));
-    public static final TagKey<Block> AOTR_ALLOWED = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "aotr_allowed"));
-    public static final TagKey<Block> POMD_ALLOWED = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "pomd_allowed"));
-    public static final TagKey<Block> POBS_BANNED = BlockTags.create(new ResourceLocation(Aetherworks.MODID, "pobs_banned"));
+    public static final TagKey<Block> DROPS_GEODES = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "drops_geodes"));
+    public static final TagKey<Block> HOVH_RIGHTCLICK = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "hovh_rightclick"));
+    public static final TagKey<Block> SOIC_BANNED = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "soic_banned"));
+    public static final TagKey<Block> AOSA_ALLOWED = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "aosa_allowed"));
+    public static final TagKey<Block> AOTR_ALLOWED = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "aotr_allowed"));
+    public static final TagKey<Block> POMD_ALLOWED = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "pomd_allowed"));
+    public static final TagKey<Block> POBS_BANNED = BlockTags.create(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "pobs_banned"));
 
 
 
@@ -104,7 +102,8 @@ public class AWBlockTags  extends BlockTagsProvider {
         tag(Tags.Blocks.STORAGE_BLOCKS).add(AWRegistry.AETHERIUM_BLOCK.get(), AWRegistry.AETHERIUM_SHARD_BLOCK.get());
 
         tag(BlockTags.WITHER_IMMUNE).add(AWRegistry.GLASS_AETHERIUM.get());
-        getTag("forge:glass").add(AWRegistry.GLASS_AETHERIUM.get(), AWRegistry.GLASS_AETHERIUM_BORDERLESS.get());
+        getTag("c:glass_blocks").add(AWRegistry.GLASS_AETHERIUM.get(), AWRegistry.GLASS_AETHERIUM_BORDERLESS.get());
+        getTag("c:dyed/light_blue").add(AWRegistry.GLASS_AETHERIUM.get(), AWRegistry.GLASS_AETHERIUM_BORDERLESS.get());
 
         tag(SCULK_AXE_MINEABLE).addTags(BlockTags.MINEABLE_WITH_AXE, BlockTags.LEAVES);
 
@@ -124,14 +123,13 @@ public class AWBlockTags  extends BlockTagsProvider {
                 BlockTags.BASE_STONE_OVERWORLD,
                 BlockTags.BASE_STONE_NETHER,
                 BlockTags.NYLIUM,
-                Tags.Blocks.SANDSTONE
+                Tags.Blocks.SANDSTONE_BLOCKS
         );
         tag(HOVH_RIGHTCLICK).add(
                 Blocks.SWEET_BERRY_BUSH,
-                Blocks.COCOA,
                 Blocks.CAVE_VINES,
                 Blocks.CAVE_VINES_PLANT
-        ).addOptional(new ResourceLocation("farmersdelight:tomatoes"));
+        ).addOptional(ResourceLocation.fromNamespaceAndPath("farmersdelight","tomatoes"));
         tag(SOIC_BANNED).add(
                 Blocks.BEDROCK,
                 Blocks.REINFORCED_DEEPSLATE,
@@ -152,7 +150,7 @@ public class AWBlockTags  extends BlockTagsProvider {
                 BlockTags.BASE_STONE_OVERWORLD,
                 BlockTags.BASE_STONE_NETHER,
                 BlockTags.NYLIUM,
-                Tags.Blocks.SANDSTONE
+                Tags.Blocks.SANDSTONE_BLOCKS
         );
         tag(POBS_BANNED).add(
                 Blocks.BEDROCK,
@@ -162,18 +160,18 @@ public class AWBlockTags  extends BlockTagsProvider {
         );
 
         //individual tags
-        getTag("forge:cobblestone").add(AWRegistry.SUEVITE_COBBLE.get());
+        getTag("c:cobblestone").add(AWRegistry.SUEVITE_COBBLE.get());
         getTag("minecraft:sculk_replaceable").add(AWRegistry.SUEVITE.get());
-        getTag("forge:stone").add(AWRegistry.SUEVITE.get());
+        getTag("c:stone").add(AWRegistry.SUEVITE.get());
         getTag("minecraft:snaps_goat_horn").add(AWRegistry.SUEVITE.get());
         getTag("minecraft:moss_replaceable").add(AWRegistry.SUEVITE.get());
         getTag("minecraft:stone_bricks").add(AWRegistry.SUEVITE_BRICKS.get());
 
-        getTag("forge:ores").add(AWRegistry.AETHERIUM_ORE.get());
+        getTag("c:ores").add(AWRegistry.AETHERIUM_ORE.get());
     }
 
     public IntrinsicTagAppender<Block> getTag(String name) {
-        return tag(BlockTags.create(new ResourceLocation(name)));
+        return tag(BlockTags.create(ResourceLocation.parse(name)));
     }
 
 

@@ -9,13 +9,13 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.Aetherworks;
-import net.sirplop.aetherworks.capabilities.AWCapabilities;
 import net.sirplop.aetherworks.api.capabilities.IHeatCapability;
 import net.sirplop.aetherworks.blockentity.HeatDialBlockEntity;
+import net.sirplop.aetherworks.capabilities.AWCapabilities;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -44,7 +44,7 @@ public class HeatDialBlock extends DialBaseBlock {
     public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         BlockEntity blockEntity = level.getBlockEntity(pos.relative(state.getValue(FACING), -1));
         if (blockEntity != null) {
-            IHeatCapability cap = blockEntity.getCapability(AWCapabilities.HEAT_CAPABILITY, state.getValue(FACING).getOpposite()).orElse(blockEntity.getCapability(AWCapabilities.HEAT_CAPABILITY, null).orElse(null));
+            IHeatCapability cap = level.getCapability(AWCapabilities.HEAT, blockEntity.getBlockPos(), state.getValue(FACING).getOpposite());
             if (cap != null) {
                 if (cap.getHeat() >= cap.getHeatCapacity())
                     return 15;

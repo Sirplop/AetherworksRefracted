@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -22,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.datagen.AWSounds;
 import net.sirplop.aetherworks.network.MessageShieldParticle;
@@ -118,8 +119,8 @@ public class AetherShield extends ShieldItem {
         Vector3f lbb = matrix4f.transformPosition(new Vector3f(-1f, -1.5f, 0f));
         Vector3f rtf = matrix4f.transformPosition(new Vector3f(1f, 1.5f, 0.75f));
 
-        PacketHandler.INSTANCE.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(middlePos.x, middlePos.y, middlePos.z,
-                64, level.dimension())), new MessageShieldParticle(middlePos.toVector3f(), entity.getXRot(), entity.getYRot(), (byte)64, Misc.intColor(Utils.AETHERIUM_COLOR)));
+        PacketDistributor.sendToPlayersNear(level, null, middlePos.x, middlePos.y, middlePos.z,
+                64,  new MessageShieldParticle(middlePos.toVector3f(), entity.getXRot(), entity.getYRot(), (byte)64, Misc.intColor(Utils.AETHERIUM_COLOR)));
 
         AABB aabb = new AABB(lbb.x, lbb.y, lbb.z, rtf.x, rtf.y, rtf.z).inflate(1); //this is our approximation area.
 
@@ -151,11 +152,13 @@ public class AetherShield extends ShieldItem {
             projectile.setYRot(yRot);
             projectile.yRotO = yRotO;
 
-            PacketHandler.INSTANCE.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(middlePos.x, middlePos.y, middlePos.z,
-                    32, level.dimension())), new MessageSyncEntityMotion(projectile, deltaMotion.toVector3f(), yRot, yRotO));
+            PacketDistributor.sendToPlayersNear(level, null, middlePos.x, middlePos.y, middlePos.z,
+                    256,  new MessageSyncEntityMotion(projectile, deltaMotion.toVector3f(), yRot, yRotO));
+
         }
         if (player != null)
-            pStack.hurt(interact, level.getRandom(), (ServerPlayer)player);
+            pStack.hurtAndBreak(interact, (ServerPlayer)player,
+                    Utils.getPlayerUseHandSlot(player));
     }
 
     protected boolean consumeEmbers(Player player, double value)

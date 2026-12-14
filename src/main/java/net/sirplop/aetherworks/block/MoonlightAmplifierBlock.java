@@ -1,5 +1,6 @@
 package net.sirplop.aetherworks.block;
 
+import com.mojang.serialization.MapCodec;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -7,6 +8,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -29,6 +31,13 @@ public class MoonlightAmplifierBlock extends HorizontalDirectionalBlock implemen
     public MoonlightAmplifierBlock(Properties pProperties) {
         super(pProperties);
         registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(BlockStateProperties.WATERLOGGED, false));;
+    }
+
+    public static final MapCodec<MoonlightAmplifierBlock> CODEC = simpleCodec(MoonlightAmplifierBlock::new);
+
+    @Override
+    protected @NotNull MapCodec<? extends HorizontalDirectionalBlock> codec() {
+        return CODEC;
     }
 
     public static final VoxelShape SHAPE_AABB = Shapes.or(

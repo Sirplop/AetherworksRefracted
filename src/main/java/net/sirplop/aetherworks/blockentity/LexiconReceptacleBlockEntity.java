@@ -2,10 +2,13 @@ package net.sirplop.aetherworks.blockentity;
 
 import com.rekindled.embers.Embers;
 import com.rekindled.embers.api.tile.IExtraCapabilityInformation;
+import com.rekindled.embers.compat.legacy.capabilities.Capability;
+import com.rekindled.embers.compat.legacy.capabilities.ForgeCapabilities;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -16,14 +19,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.capabilities.BlockCapability;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.item.Lexicon;
@@ -34,22 +39,52 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.List;
 
+@EventBusSubscriber(modid = Aetherworks.MODID)
 public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraCapabilityInformation {
 
-    public LexiconHandler inventory;
-    public final LazyOptional<IItemHandler> lazyStorage;
-    public final LazyOptional<IItemHandler> lazyLexicon;
+    // The single-slot inventory that holds the lexicon item itself (exposed on the top face).
+    public final ItemStackHandler lexiconInventory = new ItemStackHandler(1) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            LexiconReceptacleBlockEntity.this.setChanged();
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 1;
+        }
+    };
+
+    // The virtual inventory that exposes the items stored inside the lexicon (every other face).
+    public final LexiconHandler inventory = new LexiconHandler(Integer.MAX_VALUE);
 
     public LexiconReceptacleBlockEntity(BlockPos pos, BlockState state) {
         super(AWRegistry.LEXICON_RECEPTACLE_BLOCK_ENTITY.get(), pos, state);
-
-        this.inventory = new LexiconHandler(Integer.MAX_VALUE);
-        this.lazyStorage = LazyOptional.of(() -> inventory);
-        this.lazyLexicon = LazyOptional.of(() -> lexiconInventory);
     }
+
+    // --- Capabilities -------------------------------------------------------------------------
+    // LazyOptional is gone. The block entity just hands back the handler (or null), and the
+    // provider is registered once for the block entity type.
+
+    @Nullable
+    public IItemHandler getItemHandler(@Nullable Direction side) {
+        if (side == Direction.UP)
+            return lexiconInventory;
+        return inventory;
+    }
+
+    @SubscribeEvent
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
+                AWRegistry.LEXICON_RECEPTACLE_BLOCK_ENTITY.get(),
+                LexiconReceptacleBlockEntity::getItemHandler);
+    }
+
+    // --- Client particles ---------------------------------------------------------------------
 
     public static final GlowParticleOptions EMBER = new GlowParticleOptions(Utils.AETHERIUM_COLOR, 0.5f, 30);
     private byte particleCycle = 0;
+
     @OnlyIn(Dist.CLIENT)
     public static void clientTick(Level level, BlockPos pos, BlockState state, LexiconReceptacleBlockEntity blockEntity) {
         if (!level.isClientSide() || blockEntity.lexiconInventory.getStackInSlot(0).isEmpty())
@@ -67,21 +102,24 @@ public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraC
         level.addParticle(EMBER, sX, sY, sZ, speedX, speedUp, speedZ);
     }
 
+    // --- Saving and syncing -------------------------------------------------------------------
+
     @Override
-    public void load(CompoundTag nbt) {
-        super.load(nbt);
-        lexiconInventory.deserializeNBT(nbt.getCompound("inventory"));
-    }
-    @Override
-    public void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
-        nbt.put("inventory", lexiconInventory.serializeNBT());
+    protected void loadAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        lexiconInventory.deserializeNBT(registries, nbt.getCompound("inventory"));
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        CompoundTag nbt = super.getUpdateTag();
-        nbt.put("inventory", lexiconInventory.serializeNBT());
+    protected void saveAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider registries) {
+        super.saveAdditional(nbt, registries);
+        nbt.put("inventory", lexiconInventory.serializeNBT(registries));
+    }
+
+    @Override
+    public @NotNull CompoundTag getUpdateTag(@NotNull HolderLookup.Provider registries) {
+        CompoundTag nbt = super.getUpdateTag(registries);
+        nbt.put("inventory", lexiconInventory.serializeNBT(registries));
         return nbt;
     }
 
@@ -90,16 +128,17 @@ public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraC
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Nonnull
     @Override
-    public <U> LazyOptional<U> getCapability(@Nonnull Capability<U> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.UP)
-                return lazyLexicon.cast();
-            return lazyStorage.cast();
-        }
-        return super.getCapability(cap, side);
+    public void setChanged() {
+        super.setChanged();
+        if (level instanceof ServerLevel)
+            ((ServerLevel) level).getChunkSource().blockChanged(worldPosition);
     }
+
+    // --- Embers goggle information ------------------------------------------------------------
+    // NOTE: these signatures come from the Embers port. The old Capability<?> parameter is almost
+    // certainly a BlockCapability<?, ?> (or something else) there now; match whatever your Embers jar declares.
+
     @Override
     public boolean hasCapabilityDescription(Capability<?> capability) {
         return capability == ForgeCapabilities.ITEM_HANDLER;
@@ -107,8 +146,7 @@ public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraC
 
     @Override
     public void addCapabilityDescription(List<Component> strings, Capability<?> capability, Direction facing) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER)
-        {
+        if (capability == ForgeCapabilities.ITEM_HANDLER) {
             if (facing == Direction.UP)
                 strings.add(IExtraCapabilityInformation.formatCapability(EnumIOType.BOTH, Aetherworks.MODID + ".tooltip.goggles.item.lexicon", null));
             else
@@ -123,33 +161,6 @@ public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraC
             strings.add(Lexicon.getStoredItem(lexiconStack).getDisplayName().copy().withStyle(ChatFormatting.GOLD));
         }
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        lazyLexicon.invalidate();
-        lazyStorage.invalidate();
-    }
-
-    @Override
-    public void setChanged() {
-        super.setChanged();
-        if (level instanceof ServerLevel)
-            ((ServerLevel) level).getChunkSource().blockChanged(worldPosition);
-    }
-
-    public ItemStackHandler lexiconInventory = new ItemStackHandler(1) {
-        @Override
-        protected void onContentsChanged(int slot) {
-            LexiconReceptacleBlockEntity.this.setChanged();
-        }
-
-        @Override
-        public int getSlotLimit(int slot)
-        {
-            return 1;
-        }
-    };
 
     //mostly an edited version of Industrial Foregoing's Black Hole Unit.
     //performance might be bad, investigate lazy stored count getters, maybe?
@@ -187,7 +198,7 @@ public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraC
                     Lexicon.setStoredAmount(lexiconStack, Math.min(Lexicon.getStoredItemCount(lexiconStack) + inserted, amount));
                 }
                 if (inserted == stack.getCount()) return ItemStack.EMPTY;
-                return ItemHandlerHelper.copyStackWithSize(stack, stack.getCount() - inserted);
+                return stack.copyWithCount(stack.getCount() - inserted);
             }
             return stack;
         }
@@ -211,7 +222,7 @@ public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraC
                 if (!simulate) {
                     Lexicon.setStoredAmount(lexiconStack, stored - amount);
                 }
-                return ItemHandlerHelper.copyStackWithSize(out, amount);
+                return out.copyWithCount(amount);
             }
         }
 
@@ -224,7 +235,7 @@ public class LexiconReceptacleBlockEntity extends BlockEntity implements IExtraC
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
             if (slot == 0) {
                 ItemStack lexiconStack = lexiconInventory.getStackInSlot(0);
-                return ItemStack.isSameItemSameTags(Lexicon.getStoredItem(lexiconStack), stack);
+                return ItemStack.isSameItemSameComponents(Lexicon.getStoredItem(lexiconStack), stack);
             }
             return false;
         }

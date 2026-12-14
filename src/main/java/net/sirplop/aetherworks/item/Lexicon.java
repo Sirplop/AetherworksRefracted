@@ -1,11 +1,16 @@
 package net.sirplop.aetherworks.item;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
+import net.sirplop.aetherworks.AWRegistry;
 
 import java.util.List;
 
@@ -14,32 +19,43 @@ public class Lexicon extends Item {
     public Lexicon(Properties pProperties) {
         super(pProperties);
     }
-    public static final String LEXICON_ITEM = "lexicon_item";
-    public static final String LEXICON_AMOUNT = "lexicon_amount";
+
+    public record LexiconEntry(ItemStack item, int count) {
+        public static final LexiconEntry EMPTY = new LexiconEntry(ItemStack.EMPTY, 0);
+        public static final Codec<LexiconEntry> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+                ItemStack.OPTIONAL_CODEC.fieldOf("item").forGetter(LexiconEntry::item),
+                Codec.INT.fieldOf("count").forGetter(LexiconEntry::count)
+        ).apply(inst, LexiconEntry::new));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LexiconEntry> STREAM_CODEC = StreamCodec.composite(
+                ItemStack.OPTIONAL_STREAM_CODEC, LexiconEntry::item,
+                ByteBufCodecs.VAR_INT, LexiconEntry::count,
+                LexiconEntry::new);
+    }
+
+    private static LexiconEntry getEntry(ItemStack stack) {
+        return stack.getOrDefault(AWRegistry.LEXICON_COMPONENT, LexiconEntry.EMPTY);
+    }
 
     public static ItemStack getStoredItem(ItemStack stack) {
-        if (stack.getOrCreateTag().contains(Lexicon.LEXICON_ITEM))
-            return ItemStack.of(stack.getOrCreateTag().getCompound(LEXICON_ITEM));
-        return ItemStack.EMPTY;
+        return getEntry(stack).item().copy();
     }
     public static int getStoredItemCount(ItemStack stack) {
-        if (stack.getOrCreateTag().contains(Lexicon.LEXICON_AMOUNT))
-            return stack.getOrCreateTag().getInt(LEXICON_AMOUNT);
-        return 0;
+        return getEntry(stack).count();
     }
     public static void setStoredItem(ItemStack lexicon, ItemStack toSet, int count) {
-        lexicon.getOrCreateTag().put(LEXICON_ITEM, toSet.serializeNBT());
-        lexicon.getOrCreateTag().putInt(LEXICON_AMOUNT, count);
+        lexicon.set(AWRegistry.LEXICON_COMPONENT, new LexiconEntry(toSet.copyWithCount(1), Math.max(0, count)));
     }
     public static int setStoredAmount(ItemStack lexicon, int count) {
         int val = Math.max(0, count);
-        lexicon.getOrCreateTag().putInt(LEXICON_AMOUNT, val);
+        LexiconEntry entry = getEntry(lexicon);
+        if (!entry.item().isEmpty())
+            lexicon.set(AWRegistry.LEXICON_COMPONENT, new LexiconEntry(entry.item(), val));
         return val;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag isAdvanced) {
-        super.appendHoverText(stack, level, tooltip, isAdvanced);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag isAdvanced) {
+        super.appendHoverText(stack, context, tooltip, isAdvanced);
         ItemStack stored = getStoredItem(stack);
         if (stored.isEmpty())
             return;

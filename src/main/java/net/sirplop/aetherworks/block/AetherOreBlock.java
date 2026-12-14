@@ -4,35 +4,35 @@ import com.rekindled.embers.particle.GlowParticleOptions;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.sirplop.aetherworks.Aetherworks;
-import net.sirplop.aetherworks.api.capabilities.IAetheriometerCap;
-import net.sirplop.aetherworks.capabilities.AetheriometerChunkCapability;
+import net.sirplop.aetherworks.attachments.AetheriometerData;
 import net.sirplop.aetherworks.util.Utils;
+import net.sirplop.aetherworks.worldgen.MeteorPlacer;
 
 public class AetherOreBlock extends DropExperienceBlock {
     public AetherOreBlock(Properties pProperties, IntProvider pXpRange) {
-        super(pProperties, pXpRange);
+        super(pXpRange, pProperties);
     }
     public static final GlowParticleOptions GLOW = new GlowParticleOptions(Utils.AETHERIUM_COLOR, 0.75F, 20);
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        IAetheriometerCap capability = AetheriometerChunkCapability.getData(level.getChunkAt(pos)).orElseThrow(UnsupportedOperationException::new);
-
-        capability.adjustData(1);
+        if (!MeteorPlacer.map.containsKey(new ChunkPos(pos)))
+            AetheriometerData.adjust(level, pos, 1);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         super.onRemove(state, level, pos, newState, movedByPiston);
-        IAetheriometerCap capability = AetheriometerChunkCapability.getData(level.getChunkAt(pos)).orElseThrow(UnsupportedOperationException::new);
-        capability.adjustData(-1);
+        if (!MeteorPlacer.map.containsKey(new ChunkPos(pos)))
+            AetheriometerData.adjust(level, pos, -1);
     }
 
     @Override

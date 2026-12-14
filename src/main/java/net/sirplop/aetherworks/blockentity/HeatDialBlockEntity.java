@@ -4,6 +4,7 @@ import com.rekindled.embers.api.tile.IDialEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -11,6 +12,8 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.capabilities.AWCapabilities;
 import net.sirplop.aetherworks.api.capabilities.IHeatCapability;
@@ -26,7 +29,7 @@ public class HeatDialBlockEntity extends BlockEntity  implements IDialEntity {
     }
 
     @Override
-    public void load(CompoundTag nbt) {
+    public void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
         if (nbt.contains(IHeatCapability.HEAT))
             heat = nbt.getDouble(IHeatCapability.HEAT);
         if (nbt.contains(IHeatCapability.HEAT_CAPACITY))
@@ -36,15 +39,15 @@ public class HeatDialBlockEntity extends BlockEntity  implements IDialEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag nbt = super.getUpdateTag();
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag nbt = super.getUpdateTag(registries);
         BlockState state = level.getBlockState(worldPosition);
         boolean display = false;
         if (state.hasProperty(BlockStateProperties.FACING)) {
             Direction facing = state.getValue(BlockStateProperties.FACING);
             BlockEntity blockEntity = level.getBlockEntity(worldPosition.relative(facing, -1));
             if (blockEntity != null) {
-                IHeatCapability cap = blockEntity.getCapability(AWCapabilities.HEAT_CAPABILITY, facing.getOpposite()).orElse(blockEntity.getCapability(AWCapabilities.HEAT_CAPABILITY, null).orElse(null));
+                IHeatCapability cap = level.getCapability(AWCapabilities.HEAT, blockEntity.getBlockPos(), facing.getOpposite());
                 if (cap != null) {
                     nbt.putDouble(IHeatCapability.HEAT, cap.getHeat());
                     nbt.putDouble(IHeatCapability.HEAT_CAPACITY, cap.getHeatCapacity());
@@ -56,10 +59,8 @@ public class HeatDialBlockEntity extends BlockEntity  implements IDialEntity {
         return nbt;
     }
 
-    //@Override
+    @Override
     public Packet<ClientGamePacketListener> getUpdatePacket(int maxLines) {
-        return ClientboundBlockEntityDataPacket.create(this, (BE) -> {
-            return this.getUpdateTag();
-        });
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

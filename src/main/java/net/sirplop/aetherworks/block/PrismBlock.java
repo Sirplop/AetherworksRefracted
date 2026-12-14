@@ -1,5 +1,6 @@
 package net.sirplop.aetherworks.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -21,12 +22,20 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.blockentity.PrismBlockEntity;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class PrismBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public PrismBlock(Properties pProperties) {
         super(pProperties);
         this.registerDefaultState(this.stateDefinition.any().setValue(BlockStateProperties.WATERLOGGED, false));
+    }
+
+    public static final MapCodec<PrismBlock> CODEC = simpleCodec(PrismBlock::new);
+
+    @Override
+    protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 
     protected static final VoxelShape AABB = Shapes.or(

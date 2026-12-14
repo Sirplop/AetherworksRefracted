@@ -2,19 +2,18 @@ package net.sirplop.aetherworks.item;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.color.item.ItemColor;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionUtils;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.Aetherworks;
@@ -25,43 +24,43 @@ public class PotionGemItem extends Item {
     public PotionGemItem(Properties pProperties) {
         super(pProperties);
     }
-    public static final String POTION_COLOR = "gem_color";
     public static final int DEFAULT_COLOR = 0x0b618f;
 
+    private static PotionContents contents(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+    }
+
     public static int getColor(ItemStack stack) {
-        if (stack.getOrCreateTag().contains(PotionGemItem.POTION_COLOR))
-            return stack.getOrCreateTag().getInt(PotionGemItem.POTION_COLOR);
-        return DEFAULT_COLOR;
+        return contents(stack).customColor().orElse(DEFAULT_COLOR) | 0xFF000000;
     }
 
     public static List<MobEffectInstance> getEffects(ItemStack stack) {
-        return PotionUtils.getAllEffects(stack.getOrCreateTag());
+        List<MobEffectInstance> effects = new ArrayList<>();
+        contents(stack).getAllEffects().forEach(effects::add);
+        return effects;
     }
 
     public void setEffects(ItemStack potion, ItemStack stack) {
         Map<MobEffect, MobEffect> repl = AWConfig.getPotionGemReplacements();
-        List<MobEffectInstance> effects = replaceEffects(PotionUtils.getPotion(potion).getEffects(), repl);
-        effects.addAll(replaceEffects(PotionUtils.getCustomEffects(potion), repl));
+        List<MobEffectInstance> all = new ArrayList<>();
+        contents(potion).getAllEffects().forEach(all::add);
 
-        setEffects(effects, stack);
+        setEffects(replaceEffects(all, repl), stack);
     }
 
     public void setEffects(List<MobEffectInstance> effects, ItemStack stack) {
-        CompoundTag tag = stack.getOrCreateTag();
-        for (int i = 0; i < effects.size(); i++) {
-            MobEffectInstance inst = effects.get(i);
-            effects.set(i, new MobEffectInstance(inst.getEffect(), 200,
+        List<MobEffectInstance> resized = new ArrayList<>(effects.size());
+        for (MobEffectInstance inst : effects) {
+            resized.add(new MobEffectInstance(inst.getEffect(), 200,
                     inst.getAmplifier(), true, inst.isVisible(), inst.showIcon()));
         }
-        PotionUtils.setCustomEffects(stack, effects);
-        int color = PotionUtils.getColor(effects);
-        tag.putInt(POTION_COLOR, color);
+        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(),
+                Optional.of(PotionContents.getColor(resized)), resized));
     }
 
     public static void setEffectsForRecipe(List<MobEffectInstance> effects, ItemStack stack, int color) {
-        CompoundTag tag = stack.getOrCreateTag();
-        PotionUtils.setCustomEffects(stack, effects);
-        tag.putInt(POTION_COLOR, color);
+        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(),
+                Optional.of(color), effects));
     }
 
     public boolean hasEffect(ItemStack stack) {
@@ -69,7 +68,7 @@ public class PotionGemItem extends Item {
     }
 
     private static class EffectHelper {
-        List<MobEffect> effects;
+        List<Holder<MobEffect>> effects;
         List<Integer> levels;
 
         public EffectHelper(List<MobEffectInstance> instance) {
@@ -100,7 +99,7 @@ public class PotionGemItem extends Item {
     public static void getAllPotionGems(CreativeModeTab.Output output) {
         Map<MobEffect, MobEffect> repl = AWConfig.getPotionGemReplacements();
         Set<EffectHelper> dupeCheck = new HashSet<>();
-        for (Potion pot : ForgeRegistries.POTIONS) {
+        for (Potion pot : BuiltInRegistries.POTION) {
             List<MobEffectInstance> effects = replaceEffects(pot.getEffects(), repl);
             //check for duplicate (aka same effect level, different duration
             EffectHelper help = new EffectHelper(effects);
@@ -117,10 +116,10 @@ public class PotionGemItem extends Item {
 
     private static List<MobEffectInstance> replaceEffects(List<MobEffectInstance> list, Map<MobEffect, MobEffect> replacementEffects) {
         List<MobEffectInstance> repl = new ArrayList<>();
-        for (int i = 0; i < list.size(); i++) {
-            MobEffectInstance inst = list.get(i);
-            if (replacementEffects.containsKey(inst.getEffect())) {
-                repl.add(new MobEffectInstance(replacementEffects.get(inst.getEffect()), 200, inst.getAmplifier(),inst.isAmbient(), inst.isVisible(), inst.showIcon()));
+        for (MobEffectInstance inst : list) {
+            MobEffect replacement = replacementEffects.get(inst.getEffect().value());
+            if (replacement != null) {
+                repl.add(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(replacement), 200, inst.getAmplifier(), inst.isAmbient(), inst.isVisible(), inst.showIcon()));
             }
             else
                 repl.add(inst);
@@ -129,10 +128,10 @@ public class PotionGemItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag isAdvanced) {
-        super.appendHoverText(stack, level, tooltip, isAdvanced);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag isAdvanced) {
+        super.appendHoverText(stack, context, tooltip, isAdvanced);
         tooltip.add(Component.translatable(Aetherworks.MODID + ".tooltip.gem_effect").withStyle(ChatFormatting.GRAY));
-        addTooltip(PotionUtils.getMobEffects(stack), tooltip);
+        addTooltip(getEffects(stack), tooltip);
     }
 
     public static final MutableComponent NO_EFFECT = Component.literal("  ").append(Component.translatable("effect.none").withStyle(ChatFormatting.GRAY));
@@ -146,7 +145,7 @@ public class PotionGemItem extends Item {
             for(Iterator<MobEffectInstance> iter = effects.iterator(); iter.hasNext(); tooltip.add(component.withStyle(effect.getCategory().getTooltipFormatting()))) {
                 MobEffectInstance curEffect = iter.next();
                 component = Component.literal("  ").append(Component.translatable(curEffect.getDescriptionId()));
-                effect = curEffect.getEffect();
+                effect = curEffect.getEffect().value();
                 if (curEffect.getAmplifier() > 0) {
                     component = Component.translatable("potion.withAmplifier", component, Component.translatable("potion.potency." + curEffect.getAmplifier()));
                 }
@@ -158,8 +157,8 @@ public class PotionGemItem extends Item {
     public static class ColorHandler implements ItemColor {
         @Override
         public int getColor(ItemStack itemStack, int i) {
-            if (i == 0 && itemStack.getOrCreateTag().contains(PotionGemItem.POTION_COLOR)) {
-                return itemStack.getOrCreateTag().getInt(PotionGemItem.POTION_COLOR);
+            if (i == 0) {
+                return contents(itemStack).customColor().orElse(0xFFFFFFFF) | 0xFF000000;
             }
             return 0xFFFFFFFF;
         }

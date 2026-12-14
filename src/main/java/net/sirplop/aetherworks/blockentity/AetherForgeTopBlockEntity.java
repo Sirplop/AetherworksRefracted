@@ -2,18 +2,15 @@ package net.sirplop.aetherworks.blockentity;
 
 import java.util.List;
 
-import com.rekindled.embers.RegistryManager;
 import com.rekindled.embers.api.tile.IExtraCapabilityInformation;
 import com.rekindled.embers.api.tile.IExtraDialInformation;
 
+import com.rekindled.embers.compat.legacy.capabilities.Capability;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.LazyOptional;
 import net.sirplop.aetherworks.AWRegistry;
 
 public class AetherForgeTopBlockEntity extends BlockEntity implements IExtraDialInformation, IExtraCapabilityInformation{
@@ -34,13 +31,6 @@ public class AetherForgeTopBlockEntity extends BlockEntity implements IExtraDial
         return Direction.DOWN;
     }
 
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        BlockEntityDirection multiblock = getAttachedMultiblock();
-        if (multiblock != null && multiblock.blockEntity != null)
-            return multiblock.blockEntity.getCapability(cap, multiblock.direction);
-        return super.getCapability(cap, side);
-    }
 
     @Override
     public void addDialInformation(Direction facing, List<Component> information, String dialType) {

@@ -27,9 +27,9 @@ public class TooltipItem extends Item {
         this.foil = foil;
     }
     @Override
-    public void appendHoverText(ItemStack pStack, @Nullable Level pLevel, List<Component> pTooltipComponents, TooltipFlag pIsAdvanced) {
-        pTooltipComponents.add(Component.translatable(tooltipLocation).withStyle(format));
-        super.appendHoverText(pStack, pLevel, pTooltipComponents, pIsAdvanced);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag isAdvanced) {
+        tooltip.add(Component.translatable(tooltipLocation).withStyle(format));
+        super.appendHoverText(stack, context, tooltip, isAdvanced);
     }
     @Override
     public boolean isFoil(ItemStack pStack) {

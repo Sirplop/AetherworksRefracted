@@ -1,0 +1,34 @@
+{
+  "type": "aetherworks:metal_forming",
+  "craft_time": 600,
+  "fluid": {
+    "amount": 810,
+    "fluid": "aetherworks:aether_gas"
+  },
+  "input": {
+    "item": "aetherworks:potion_gem"
+  },
+  "match_exactly": true,
+  "output": {
+    "components": {
+      "minecraft:potion_contents": {
+        "custom_color": -8210433,
+        "custom_effects": [
+          {
+            "ambient": true,
+            "duration": 200,
+            "id": "aetherworks:moonfire",
+            "neoforge:cures": [
+              "milk",
+              "protected_by_totem"
+            ],
+            "show_icon": true
+          }
+        ]
+      }
+    },
+    "count": 1,
+    "item": "aetherworks:potion_gem"
+  },
+  "temperature": 2400
+}

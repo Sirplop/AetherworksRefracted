@@ -9,12 +9,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.ItemAbilities;
 import net.sirplop.aetherworks.util.Utils;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,7 +45,7 @@ public class AWTillNode extends AWHarvestNode {
         }
 
         UseOnContext ctx = new UseOnContext(harvester, InteractionHand.MAIN_HAND, new BlockHitResult(this.beginning.getCenter(), Direction.UP, this.beginning, false));
-        BlockState toolModifiedState = level.getBlockState(this.beginning).getToolModifiedState(ctx, net.minecraftforge.common.ToolActions.HOE_TILL, true);
+        BlockState toolModifiedState = level.getBlockState(this.beginning).getToolModifiedState(ctx, ItemAbilities.HOE_TILL, true);
         if (toolModifiedState == null) {
             this.invalid = true;
             return; //ignore tiles that don't till.
@@ -94,14 +96,14 @@ public class AWTillNode extends AWHarvestNode {
 
     protected void till(BlockPos pos) {
         UseOnContext ctx = new UseOnContext(harvester, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
-        BlockState toolModifiedState = level.getBlockState(pos).getToolModifiedState(ctx, net.minecraftforge.common.ToolActions.HOE_TILL, false);
+        BlockState toolModifiedState = level.getBlockState(pos).getToolModifiedState(ctx, ItemAbilities.HOE_TILL, false);
         Pair<Predicate<UseOnContext>, Consumer<UseOnContext>> pair = toolModifiedState == null ? null : Pair.of(context -> true, HoeItem.changeIntoState(toolModifiedState));
         if (pair == null || !pair.getFirst().test(ctx))
             return;
         level.playSound(harvester, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
         pair.getSecond().accept(ctx);
         if (!harvester.isCreative())
-            harvester.getMainHandItem().hurt(1, level.random, (ServerPlayer) harvester);
+            harvester.getMainHandItem().hurtAndBreak(1, (ServerPlayer) harvester, EquipmentSlot.MAINHAND);
         if (particle != null) {
             ((ServerLevel)level).sendParticles(particle,
                     pos.getX() + 0.5f,

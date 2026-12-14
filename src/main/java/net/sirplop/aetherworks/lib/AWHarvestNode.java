@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -123,11 +124,12 @@ public class AWHarvestNode {
             return;
         }
         BlockPos pos = this.toHarvest.pop();
-        boolean val = Utils.breakAndHarvestBlock((ServerLevel)level, pos, (ServerPlayer)harvester, harvester.getMainHandItem(),
-                Direction.getRandom(level.random), (state) -> state.getBlock().equals(baseState.getBlock()) || (allowSimilarBlocks && AWConfig.getSameBlocks(baseState.getBlock()).contains(state.getBlock())), false, true).isEmpty();
+        Utils.breakAndHarvestBlock((ServerLevel)level, pos, (ServerPlayer)harvester, harvester.getMainHandItem(),
+                Direction.getRandom(level.random), (state) -> state.getBlock().equals(baseState.getBlock()) || (allowSimilarBlocks && AWConfig.getSameBlocks(baseState.getBlock()).contains(state.getBlock())), false, true);
+        boolean val = level.getBlockState(pos).isAir();
         if (val) {
             if (!harvester.isCreative() && level.random.nextFloat() <= damageChance)
-                harvester.getMainHandItem().hurt(1, level.random, (ServerPlayer) harvester);
+                harvester.getMainHandItem().hurtAndBreak(1, (ServerPlayer) harvester, EquipmentSlot.MAINHAND);
             if (particle != null) {
                 ((ServerLevel)level).sendParticles(particle,
                         pos.getX() + 0.5f,

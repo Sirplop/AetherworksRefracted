@@ -1,35 +1,29 @@
 package net.sirplop.aetherworks.item.tool;
 
-import com.rekindled.embers.item.ClockworkPickaxeItem;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import com.rekindled.embers.particle.SparkParticleOptions;
 import com.rekindled.embers.util.EmberInventoryUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DiggerItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,13 +31,14 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.sirplop.aetherworks.AWRegistry;
+import net.sirplop.aetherworks.client.AWClientEvents;
 import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.api.item.IToggleEmberItem;
-import net.sirplop.aetherworks.api.item.IToggleItem;
+import net.sirplop.aetherworks.datagen.AWSounds;
+import net.sirplop.aetherworks.item.ToggleMode;
 import net.sirplop.aetherworks.util.MoonlightRepair;
 import net.sirplop.aetherworks.util.Utils;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.HashSet;
@@ -57,17 +52,8 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
     public boolean moongazeOnStrike = true;
 
     public AOEEmberDiggerItem(float pAttackDamageModifier, float pAttackSpeedModifier, Tier pTier, TagKey<Block> pBlocks, Properties pProperties) {
-        super(pAttackDamageModifier, pAttackSpeedModifier, pTier, pBlocks, pProperties);
+        super(pTier, pBlocks, pProperties.attributes(DiggerItem.createAttributes(pTier, pAttackDamageModifier, pAttackSpeedModifier)));
         blocks = pBlocks;
-    }
-
-    @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
-        boolean check = super.onBlockStartBreak(stack, pos, player);
-        if (!check && !player.level().isClientSide() && getToggled(stack) == 1) {
-            causeAoe((ServerLevel) player.level(), pos, player.level().getBlockState(pos), stack, player);
-        }
-        return check;
     }
 
     @Override
@@ -80,22 +66,32 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
         MutableComponent message;
         if (modeChange && newValue > 0) { //power on successfully
             level.playSound(player, player.getOnPos(),
-                    SoundEvents.EXPERIENCE_ORB_PICKUP,
-                    SoundSource.PLAYERS, 0.6f, 0.9F);
+                    AWSounds.TOOL_MODE_CHANGE.get(),
+                    SoundSource.PLAYERS, 0.8f, 1F);
             message = Component.translatable(Aetherworks.MODID + ".tooltip.aoe_on");
         } else if (!modeChange || stateFlag == 1) { //power on fail
             level.playSound(player, player.getOnPos(),
-                    SoundEvents.EXPERIENCE_ORB_PICKUP,
-                    SoundSource.PLAYERS, 0.6f, 0.0F);
+                    AWSounds.TOOL_MODE_CHANGE.get(),
+                    SoundSource.PLAYERS, 0.8f, 0.5F);
             message = Component.translatable(Aetherworks.MODID + ".tooltip.not_enough_ember");
         } else { //power off
             level.playSound(player, player.getOnPos(),
-                    SoundEvents.EXPERIENCE_ORB_PICKUP,
-                    SoundSource.PLAYERS, 0.6f, 0.6F);
+                    AWSounds.TOOL_MODE_CHANGE.get(),
+                    SoundSource.PLAYERS, 0.8f, 0.7F);
             message = Component.translatable(Aetherworks.MODID + ".tooltip.aoe_off");
         }
         if (!Utils.isFakePlayer(player))
-            Minecraft.getInstance().gui.setOverlayMessage(message, false);
+            AWClientEvents.setGlowingOverlayMessage(message);
+    }
+
+    //based on JustHammers
+    //mineBlock is only invoked by ServerPlayerGameMode.destroyBlock
+    @Override
+    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity entity) {
+        boolean result = super.mineBlock(stack, level, state, pos, entity);
+        if (getToggled(stack) == 1 && level instanceof ServerLevel serverLevel && entity instanceof Player player)
+            causeAoe(serverLevel, pos, state, stack, player);
+        return result;
     }
 
     // modified from the JustHammers hammer code:
@@ -166,7 +162,8 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
             damage++;
         }
         if (damage != 0 && !player.isCreative()) {
-            stack.hurt(damage, level.random, (ServerPlayer) player);
+            stack.hurtAndBreak(damage, player,
+                    player.getMainHandItem() == stack ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
         }
     }
     public static BoundingBox getAreaOfEffect(BlockPos blockPos, Direction direction, int radius, int depth) {
@@ -184,7 +181,7 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
     }
 
     @Override
-    public void appendHoverText(ItemStack pStack, @Nullable Level pLevel, List<Component> pTooltipComponents, TooltipFlag pIsAdvanced) {
+    public void appendHoverText(ItemStack pStack, Item.TooltipContext pContext, List<Component> pTooltipComponents, TooltipFlag pIsAdvanced) {
         pTooltipComponents.add(Component.translatable("aetherworks.tooltip.cycle_mode", Component.keybind("key.aetherworks.mode_change")).withStyle(ChatFormatting.GOLD));
 
         if (getToggled(pStack) == 1) {
@@ -192,7 +189,7 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
         } else {
             pTooltipComponents.add(Component.translatable(Aetherworks.MODID + ".tooltip.aoe_off").withStyle(ChatFormatting.GRAY));
         }
-        super.appendHoverText(pStack, pLevel, pTooltipComponents, pIsAdvanced);
+        super.appendHoverText(pStack, pContext, pTooltipComponents, pIsAdvanced);
     }
 
     public GlowParticleOptions getParticle() {
@@ -204,7 +201,7 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
     @Override
     public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
         MoonlightRepair.tryRepair(stack, world, entity, AWConfig.AETHERIC_STRENGTH.get());
-        if (selected) { //get all items around the player and try to suck them in if they have the succ tag
+        if (selected && world instanceof ServerLevel serverLevel) {
             SparkParticleOptions suckParticle = new SparkParticleOptions(getParticleColor(), 1f);
             List<ItemEntity> targets = world.getEntitiesOfClass(ItemEntity.class, entity.getBoundingBox().inflate(10.0),
                     ent -> ent.getTags().contains(Utils.SUCK_ITEM_TAG));
@@ -218,12 +215,11 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
                 y = -Math.min(0.25, Math.max(-0.25, y * w * adj - 0.1));
                 z = -Math.min(0.25, Math.max(-0.25, z * w * adj));
                 ent.setDeltaMovement(x, y, z);
-                if (world.isClientSide())
-                    world.addParticle(suckParticle,
-                            ent.position().x,
-                            ent.position().y,
-                            ent.position().z,
-                            0.05f, 0.1f, 0.05f);
+                ent.hurtMarked = true;   // broadcast the new motion to every tracking client
+
+                // count = 0 makes the offsets act as the particle's velocity
+                if (world.getGameTime() % 2 == 0)
+                    serverLevel.sendParticles(suckParticle, ent.getX(), ent.getY(), ent.getZ(), 0, 0.05, 0.1, 0.05, 1.0);
             }
         }
 
@@ -250,35 +246,25 @@ public abstract class AOEEmberDiggerItem extends DiggerItem implements IToggleEm
             return true;
 
         if (!newStack.isDamageableItem() || !oldStack.isDamageableItem())
-            return !ItemStack.isSameItemSameTags(newStack, oldStack);
+            return !ItemStack.isSameItemSameComponents(newStack, oldStack);
 
-        CompoundTag newTag = newStack.getTag();
-        CompoundTag oldTag = oldStack.getTag();
+        ItemStack newCopy = newStack.copy();
+        ItemStack oldCopy = oldStack.copy();
+        newCopy.remove(DataComponents.DAMAGE);
+        oldCopy.remove(DataComponents.DAMAGE);
 
-        if (newTag == null || oldTag == null)
-            return !(newTag == null && oldTag == null);
-
-        Set<String> newKeys = new HashSet<>(newTag.getAllKeys());
-        Set<String> oldKeys = new HashSet<>(oldTag.getAllKeys());
-
-        newKeys.remove(ItemStack.TAG_DAMAGE);
-        oldKeys.remove(ItemStack.TAG_DAMAGE);
-
-        return !newKeys.equals(oldKeys); //something that's not damage changed.
+        return !ItemStack.isSameItemSameComponents(newCopy, oldCopy); //something that's not damage changed.
     }
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        if (oldStack.hasTag() && newStack.hasTag()) {
-            return slotChanged || oldStack.getTag().getBoolean("poweredOn") != newStack.getTag().getBoolean("poweredOn") || newStack.getItem() != oldStack.getItem();
-        }
-        return slotChanged || newStack.getItem() != oldStack.getItem();
+        return slotChanged || newStack.getItem() != oldStack.getItem() || ToggleMode.get(oldStack) != ToggleMode.get(newStack);
     }
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         boolean hurt = super.hurtEnemy(stack, target, attacker);;
         if (moongazeOnStrike && hurt && target.isAffectedByPotions()) {
-            MobEffectInstance mobeffect = new MobEffectInstance(AWRegistry.EFFECT_MOONFIRE.get(), 100, 1, false, true, true);
+            MobEffectInstance mobeffect = new MobEffectInstance(AWRegistry.EFFECT_MOONFIRE, 100, 1, false, true, true);
             target.addEffect(mobeffect, attacker);
         }
         return hurt;

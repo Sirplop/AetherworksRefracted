@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aetherworks:suevite_small_tile"
+  },
+  "result": {
+    "count": 1,
+    "id": "aetherworks:suevite_small_tile_stairs"
+  }
+}

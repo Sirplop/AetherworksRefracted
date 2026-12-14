@@ -1,19 +1,21 @@
 package net.sirplop.aetherworks.block.forge;
 
+import com.mojang.serialization.MapCodec;
 import com.rekindled.embers.RegistryManager;
 import com.rekindled.embers.util.Misc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,11 +26,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.IItemHandler;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.sirplop.aetherworks.AWRegistry;
-import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.api.block.HorizontalWaterloggableEntityBlock;
+import net.sirplop.aetherworks.blockentity.AetheriumAnvilBlockEntity;
 import net.sirplop.aetherworks.blockentity.ToolStationBlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -37,6 +39,14 @@ public class ForgeToolStation extends HorizontalWaterloggableEntityBlock {
     public ForgeToolStation(Properties pProperties) {
         super(pProperties);
     }
+
+    public static final MapCodec<ForgeToolStation> CODEC = simpleCodec(ForgeToolStation::new);
+
+    @Override
+    protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
     public static final VoxelShape AABB = Shapes.or(
             Block.box(0,0,0,16,1,16),
             Block.box(1,1,1,15,2,15));
@@ -60,7 +70,7 @@ public class ForgeToolStation extends HorizontalWaterloggableEntityBlock {
         if (!state.is(newState.getBlock())) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity != null) {
-                IItemHandler handler = blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
+                IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, blockEntity.getBlockPos(), null);
                 if (handler != null) {
                     Misc.spawnInventoryInWorld(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, handler);
                     level.updateNeighbourForOutputSignal(pos, this);
@@ -80,41 +90,53 @@ public class ForgeToolStation extends HorizontalWaterloggableEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.getBlockEntity(pos) instanceof ToolStationBlockEntity toolStation) {
-            if (!toolStation.inventory.getStackInSlot(5).isEmpty()) {
-                //grab the finished product.
-                level.addFreshEntity(new ItemEntity(level, player.position().x, player.position().y, player.position().z, toolStation.inventory.getStackInSlot(5)));
-                toolStation.inventory.setStackInSlot(5, ItemStack.EMPTY);
-                return InteractionResult.SUCCESS;
-            }
+    protected @NotNull ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof ToolStationBlockEntity toolStation)) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        if (!toolStation.inventory.getStackInSlot(5).isEmpty()) {
+            //grab the finished product.
+            level.addFreshEntity(new ItemEntity(level, player.position().x, player.position().y, player.position().z, toolStation.inventory.getStackInSlot(5)));
+            toolStation.inventory.setStackInSlot(5, ItemStack.EMPTY);
+            return ItemInteractionResult.SUCCESS;
+        }
 
-            ItemStack heldItem = player.getItemInHand(hand);
-            if (!heldItem.isEmpty()) {
-                //check if they're whacking it.
-                if (heldItem.getItem() == RegistryManager.TINKER_HAMMER.get()) {
-                    if (toolStation.onHit())
-                        return InteractionResult.SUCCESS;
-                    return InteractionResult.CONSUME;
-                }
-                //not whacking, so try and insert their hand item.
-                int slot = getSlotLookingAt(hit, level);
-                if (slot == -1)
-                    return InteractionResult.PASS;
-                ItemStack leftover = toolStation.inventory.insertItem(slot, heldItem, false);
-                if (!leftover.equals(heldItem)) {
-                    player.setItemInHand(hand, leftover);
-                    return InteractionResult.SUCCESS;
-                }
-            }
-            int slot = getSlotLookingAt(hit, level);
-            if (slot == -1)
-                return InteractionResult.PASS;
-            if (!toolStation.inventory.getStackInSlot(slot).isEmpty()) {
-                level.addFreshEntity(new ItemEntity(level, player.position().x, player.position().y, player.position().z, toolStation.inventory.getStackInSlot(slot)));
-                toolStation.inventory.setStackInSlot(slot, ItemStack.EMPTY);
-                return InteractionResult.SUCCESS;
-            }
+        ItemStack heldItem = player.getItemInHand(hand);
+        //check if they're whacking it.
+        if (heldItem.getItem() == RegistryManager.TINKER_HAMMER.get()) {
+            if (toolStation.onHit())
+                return ItemInteractionResult.SUCCESS;
+            return ItemInteractionResult.CONSUME;
+        }
+        //not whacking, so try and insert their hand item.
+        int slot = getSlotLookingAt(hit, level);
+        if (slot == -1)
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        ItemStack leftover = toolStation.inventory.insertItem(slot, heldItem, false);
+        if (!leftover.equals(heldItem)) {
+            player.setItemInHand(hand, leftover);
+            return ItemInteractionResult.SUCCESS;
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+    @Override
+    protected @NotNull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof  ToolStationBlockEntity toolStation)) {
+            return super.useWithoutItem(state, level, pos, player, hit);
+        }
+        if (!toolStation.inventory.getStackInSlot(5).isEmpty()) {
+            //grab the finished product.
+            level.addFreshEntity(new ItemEntity(level, player.position().x, player.position().y, player.position().z, toolStation.inventory.getStackInSlot(5)));
+            toolStation.inventory.setStackInSlot(5, ItemStack.EMPTY);
+            return InteractionResult.SUCCESS;
+        }
+        int slot = getSlotLookingAt(hit, level);
+        if (slot == -1)
+            return InteractionResult.PASS;
+        if (!toolStation.inventory.getStackInSlot(slot).isEmpty()) {
+            level.addFreshEntity(new ItemEntity(level, player.position().x, player.position().y, player.position().z, toolStation.inventory.getStackInSlot(slot)));
+            toolStation.inventory.setStackInSlot(slot, ItemStack.EMPTY);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }

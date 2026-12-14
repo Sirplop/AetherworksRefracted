@@ -1,5 +1,5 @@
 {
-    "parent": "forge:item/default",
+    "parent": "neoforge:item/default",
 	"textures": {
         "base": "aetherworks:item/bucket_base",
         "cover": "aetherworks:item/bucket_cover",

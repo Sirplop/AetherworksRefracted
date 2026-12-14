@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.blockentity.PrismBlockEntity;
 import net.sirplop.aetherworks.util.FaceRendererUtil;
@@ -18,9 +19,9 @@ import java.util.Random;
 
 public class RenderPrism implements BlockEntityRenderer<PrismBlockEntity>
 {
-    public static final ResourceLocation LOCATION_PRISM_OVERLAY = new ResourceLocation(Aetherworks.MODID, "textures/block/prism_active_overlay.png");
-    public static final ResourceLocation LOCATION_RUNES = new ResourceLocation(Aetherworks.MODID, "textures/block/prism_runes.png");
-    public static final ResourceLocation LOCATION_RUNE_BACKS = new ResourceLocation(Aetherworks.MODID, "textures/block/prism_runes_backs.png");
+    public static final ResourceLocation LOCATION_PRISM_OVERLAY = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/block/prism_active_overlay.png");
+    public static final ResourceLocation LOCATION_RUNES = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/block/prism_runes.png");
+    public static final ResourceLocation LOCATION_RUNE_BACKS = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/block/prism_runes_backs.png");
 
     public static final Random RANDOM = new Random();
     public static final float[] COLOR = {1, 1, 1, 1};
@@ -120,5 +121,11 @@ public class RenderPrism implements BlockEntityRenderer<PrismBlockEntity>
         long z = (long)(base.getZ() + Math.floor(adj.z));
 
         return (x << 16) + (z << 8) + y;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(PrismBlockEntity entity) {
+        return new AABB(entity.getBlockPos().below(3).north(4).east(4).getBottomCenter(),
+                entity.getBlockPos().south(4).west(4).getBottomCenter());
     }
 }

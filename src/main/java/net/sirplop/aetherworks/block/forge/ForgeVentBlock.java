@@ -1,5 +1,6 @@
 package net.sirplop.aetherworks.block.forge;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.*;
@@ -9,10 +10,18 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.api.block.HorizontalWaterloggableEntityBlock;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class ForgeVentBlock extends HorizontalWaterloggableEntityBlock {
     public ForgeVentBlock(Properties pProperties) { super(pProperties); }
+
+    public static final MapCodec<ForgeVentBlock> CODEC = simpleCodec(ForgeVentBlock::new);
+
+    @Override
+    protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
 
     public static final VoxelShape NORTH_AABB = Block.box(0,0,0,16,16,2);
     public static final VoxelShape EAST_AABB = Block.box(14,0,0,16,16,16);;

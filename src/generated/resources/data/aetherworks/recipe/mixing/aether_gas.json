@@ -1,0 +1,17 @@
+{
+  "type": "embers:mixing",
+  "inputs": [
+    {
+      "fluid": "aetherworks:aether_gas_impure",
+      "amount": 4
+    },
+    {
+      "fluid": "aetherworks:alchemic_precursor",
+      "amount": 3
+    }
+  ],
+  "output": {
+    "amount": 3,
+    "fluid": "aetherworks:aether_gas"
+  }
+}

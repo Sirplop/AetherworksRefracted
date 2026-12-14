@@ -12,24 +12,25 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.network.PacketDistributor;
-import net.sirplop.aetherworks.network.MessageSyncItemEntityTag;
-import net.sirplop.aetherworks.network.PacketHandler;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -60,10 +61,6 @@ public class Utils {
                     pos.getX() + rx, pos.getY() + ry, pos.getZ() + rz,
                     item.copy());
             entityItem.setDefaultPickUpDelay();
-
-            if (item.hasTag()) {
-                entityItem.getItem().setTag(item.getTag().copy());
-            }
 
             float factor = 0.05F;
             entityItem.lerpMotion(
@@ -106,21 +103,23 @@ public class Utils {
         if (!match || !canHarvest)
             return List.of();
 
-        ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos);
+        CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, pos, targetState);
+        BlockEntity blockEntity = level.getBlockEntity(pos);
         level.destroyBlock(pos, false, player);
         List<ItemStack> drops = List.of();
         if (!player.isCreative()) {
             boolean correctToolForDrops = itemInHand.isCorrectToolForDrops(targetState);
             if (correctToolForDrops) {
-                targetState.spawnAfterBreak(level, pos, itemInHand, true);
-                drops = Block.getDrops(targetState, level, pos, level.getBlockEntity(pos), player, itemInHand);
+                int xp = EnchantmentHelper.processBlockExperience(level, itemInHand, targetState.getExpDrop(level, pos, blockEntity, player, itemInHand));
+                if (xp > 0)
+                    targetState.getBlock().popExperience(level, pos, xp);
+                drops = Block.getDrops(targetState, level, pos, blockEntity, player, itemInHand);
                 if (dropDirection == null) {
                     drops.forEach(e -> {
                         List<ItemEntity> entities = dropItemStack(level, pos.getCenter(), e);
                         for (ItemEntity ent : entities) {
                             if (makeSuck && ent != null) {
                                 ent.addTag(SUCK_ITEM_TAG);
-                                PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new MessageSyncItemEntityTag(ent, SUCK_ITEM_TAG));
                             }
                         }
                     });
@@ -129,7 +128,6 @@ public class Utils {
                         ItemEntity ent = popResourceFromFace(level, pos, dropDirection, e);
                         if (makeSuck && ent != null) {
                             ent.addTag(SUCK_ITEM_TAG);
-                            PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new MessageSyncItemEntityTag(ent, SUCK_ITEM_TAG));
                         }
                     });
                 }
@@ -369,5 +367,9 @@ public class Utils {
         Vector3f t3 = axis.mul(dot, dot, dot).mul(1 - cosTheta, 1 - cosTheta, 1 - cosTheta);
 
         return t1.add(t2).add(t3);
+    }
+
+    public static EquipmentSlot getPlayerUseHandSlot(Player player) {
+        return player.getUseItem() == player.getMainHandItem() ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
     }
 }

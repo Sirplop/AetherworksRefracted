@@ -1,17 +1,22 @@
 package net.sirplop.aetherworks.recipe;
 
 import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.item.tool.PrismarineShovel;
@@ -21,13 +26,10 @@ import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
 
 public class DrainRecipe implements CraftingRecipe {
-    public static final DrainRecipe.Serializer SERIALIZER = new DrainRecipe.Serializer();
+    public static final DrainRecipe INSTANCE = new DrainRecipe();
+    public static final Serializer SERIALIZER = new Serializer();
 
-    public final ResourceLocation id;
-
-    public DrainRecipe(ResourceLocation id) {
-        this.id = id;
-    }
+    public DrainRecipe() { }
 
 
     @Override
@@ -36,9 +38,9 @@ public class DrainRecipe implements CraftingRecipe {
     }
 
     @Override
-    public boolean matches(CraftingContainer container, Level level) {
+    public boolean matches(CraftingInput container, Level level) {
         ItemStack shovel = ItemStack.EMPTY;
-        for (int i = 0; i < container.getContainerSize(); i++) {
+        for (int i = 0; i < container.size(); i++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty()) {
                 if (stack.getItem() instanceof PrismarineShovel) {
@@ -54,17 +56,17 @@ public class DrainRecipe implements CraftingRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingContainer container, RegistryAccess registryAccess) {
+    public ItemStack assemble(CraftingInput container, HolderLookup.Provider registryAccess) {
         ItemStack shovel = ItemStack.EMPTY;
 
-        for (int i = 0; i < container.getContainerSize(); i++) {
+        for (int i = 0; i < container.size(); i++) {
             if (!container.getItem(i).isEmpty() && container.getItem(i).getItem() instanceof PrismarineShovel) {
                 shovel = container.getItem(i).copyWithCount(1);
                 break;
             }
         }
         if (!shovel.isEmpty()) {
-            MessageFluidSync.setFluid(new FluidHandlerItemStack(shovel, AWConfig.PRISMARINE_SHOVEL_CAPACITY.get() * 1000), FluidStack.EMPTY);
+            MessageFluidSync.setFluid(new FluidHandlerItemStack(AWRegistry.FLUID_CONTENT_COMPONENT, shovel, AWConfig.PRISMARINE_SHOVEL_CAPACITY.get() * 1000), FluidStack.EMPTY);
             return shovel;
         }
         return ItemStack.EMPTY;
@@ -76,7 +78,7 @@ public class DrainRecipe implements CraftingRecipe {
     }
 
     @Override
-    public @NotNull ItemStack getResultItem(RegistryAccess pRegistryAccess) {
+    public @NotNull ItemStack getResultItem(HolderLookup.Provider pRegistryAccess) {
         return new ItemStack(AWRegistry.SHOVEL_PRISMARINE.get());
     }
 
@@ -91,28 +93,18 @@ public class DrainRecipe implements CraftingRecipe {
     }
 
     @Override
-    public @NotNull ResourceLocation getId() {
-        return id;
-    }
-
-    @Override
     public RecipeSerializer<?> getSerializer() {
         return SERIALIZER;
     }
 
     public static class Serializer implements RecipeSerializer<DrainRecipe> {
+        private static final MapCodec<DrainRecipe> CODEC = MapCodec.unit(DrainRecipe.INSTANCE);
+        private static final StreamCodec<RegistryFriendlyByteBuf, DrainRecipe> STREAM_CODEC =
+                StreamCodec.unit(DrainRecipe.INSTANCE);
 
         @Override
-        public @NotNull DrainRecipe fromJson(@NotNull ResourceLocation recipeId, @NotNull JsonObject json) {
-            return new DrainRecipe(recipeId);
-        }
-
+        public MapCodec<DrainRecipe> codec() { return CODEC; }
         @Override
-        public @Nullable DrainRecipe fromNetwork(@NotNull ResourceLocation recipeId, @NotNull FriendlyByteBuf buffer) {
-            return new DrainRecipe(recipeId);
-        }
-
-        @Override
-        public void toNetwork(@NotNull FriendlyByteBuf buffer, @NotNull DrainRecipe recipe) { }
+        public StreamCodec<RegistryFriendlyByteBuf, DrainRecipe> streamCodec() { return STREAM_CODEC; }
     }
 }

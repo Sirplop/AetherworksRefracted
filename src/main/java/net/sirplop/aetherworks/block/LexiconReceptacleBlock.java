@@ -1,11 +1,13 @@
 package net.sirplop.aetherworks.block;
 
+import com.mojang.serialization.MapCodec;
 import com.rekindled.embers.datagen.EmbersSounds;
 import com.rekindled.embers.util.Misc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -38,6 +40,13 @@ public class LexiconReceptacleBlock extends BaseEntityBlock implements SimpleWat
         this.registerDefaultState(this.stateDefinition.any().setValue(BlockStateProperties.WATERLOGGED, false));
     }
 
+    public static final MapCodec<LexiconReceptacleBlock> CODEC = simpleCodec(LexiconReceptacleBlock::new);
+
+    @Override
+    protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
     protected static final VoxelShape AABB = Shapes.or(
             Block.box(0,0,0,16,14,16),
             Block.box(0, 14, 0, 4, 16, 4),
@@ -58,50 +67,45 @@ public class LexiconReceptacleBlock extends BaseEntityBlock implements SimpleWat
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.getBlockEntity(pos) instanceof LexiconReceptacleBlockEntity receptacle) {
-            ItemStack heldItem = player.getItemInHand(hand);
-            if (hit.getDirection() == Direction.UP) {
-                // no item in main hand, lexicon in slot, give player lexicon
-                if (player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty()) {
-                    if (!receptacle.lexiconInventory.getStackInSlot(0).isEmpty()) {
-                        level.addFreshEntity(new ItemEntity(level, player.position().x, player.position().y, player.position().z,
-                                receptacle.lexiconInventory.getStackInSlot(0)));
-                        receptacle.lexiconInventory.setStackInSlot(0, ItemStack.EMPTY);
-                        if (level.isClientSide)
-                            player.playSound(EmbersSounds.BAUBLE_UNEQUIP.get(), 1.0f, (level.random.nextFloat() * 0.2f) + 0.8f);
-                        return InteractionResult.SUCCESS;
-                    }
-                }
-                else {
-                    //item in hand, is lexicon, and lexicon slot is empty, insert lexicon
-                    if (heldItem.getItem() == AWRegistry.LEXICON.get()
-                            && receptacle.lexiconInventory.getStackInSlot(0).isEmpty()
-                            && Lexicon.getStoredItem(heldItem) != ItemStack.EMPTY) {
-                        ItemStack leftover = receptacle.lexiconInventory.insertItem(0, heldItem, false);
-                        if (!leftover.equals(heldItem)) {
-                            player.setItemInHand(hand, leftover);
-                            if (level.isClientSide)
-                                player.playSound(EmbersSounds.BAUBLE_UNEQUIP.get(), 1.0f, (level.random.nextFloat() * 0.2f) + 0.8f);
-                            return InteractionResult.SUCCESS;
-                        }
-                    }
-                }
-            }
-/*
-            //not a lexicon and the slot isn't empty, insert into lexicon.
-            if (!receptacle.inventory.getStackInSlot(0).isEmpty()) {
-                ItemStack leftover = receptacle.inventory.insertItem(0, heldItem, false);
-                if (!leftover.equals(heldItem)) {
-                    player.setItemInHand(hand, leftover);
-                    return InteractionResult.SUCCESS;
-                }
-            }
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof LexiconReceptacleBlockEntity receptacle))
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
 
- */
+        ItemStack heldItem = player.getItemInHand(hand);
+        if (hit.getDirection() == Direction.UP && heldItem.getItem() == AWRegistry.LEXICON.get()
+                && receptacle.lexiconInventory.getStackInSlot(0).isEmpty()
+                && Lexicon.getStoredItem(heldItem) != ItemStack.EMPTY) {
+            //item in hand, is lexicon, and lexicon slot is empty, insert lexicon
+            ItemStack leftover = receptacle.lexiconInventory.insertItem(0, heldItem, false);
+            if (!leftover.equals(heldItem)) {
+                player.setItemInHand(hand, leftover);
+                if (level.isClientSide)
+                    player.playSound(EmbersSounds.BAUBLE_UNEQUIP.get(), 1.0f, (level.random.nextFloat() * 0.2f) + 0.8f);
+                return ItemInteractionResult.SUCCESS;
+            }
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof LexiconReceptacleBlockEntity receptacle))
+            return super.useWithoutItem(state, level, pos, player, hit);
+
+        // no item in main hand, lexicon in slot, give player lexicon
+        if (hit.getDirection() == Direction.UP) {
+            if (!receptacle.lexiconInventory.getStackInSlot(0).isEmpty()) {
+                level.addFreshEntity(new ItemEntity(level, player.position().x, player.position().y, player.position().z,
+                        receptacle.lexiconInventory.getStackInSlot(0)));
+                receptacle.lexiconInventory.setStackInSlot(0, ItemStack.EMPTY);
+                if (level.isClientSide)
+                    player.playSound(EmbersSounds.BAUBLE_UNEQUIP.get(), 1.0f, (level.random.nextFloat() * 0.2f) + 0.8f);
+                return InteractionResult.SUCCESS;
+            }
         }
         return InteractionResult.PASS;
     }
+
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {

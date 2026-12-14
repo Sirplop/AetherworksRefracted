@@ -2,7 +2,10 @@ package net.sirplop.aetherworks.api.damage;
 
 import com.rekindled.embers.api.projectile.IProjectilePreset;
 import com.rekindled.embers.entity.EmberProjectileEntity;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -11,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 import net.sirplop.aetherworks.Aetherworks;
@@ -67,7 +71,7 @@ public class EffectDamageCrossbowQuartz extends EffectDamagePotion{
             return;
         float damage = this.damage;
         if (sourceItem != null && !sourceItem.isEmpty()) {
-            CompoundTag tag = sourceItem.getOrCreateTag();
+            CompoundTag tag = sourceItem.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             CompoundTag exp;
             if (tag.contains("exponential_damage")) {
                 exp = tag.getCompound("exponential_damage");
@@ -77,7 +81,7 @@ public class EffectDamageCrossbowQuartz extends EffectDamagePotion{
             long time = System.currentTimeMillis();
             if (exp.contains(entity.getStringUUID()))
             { //entity has been struck before - but was it recent enough?
-                CompoundTag multTag = exp.getCompound(entity.getUUID().toString());
+                CompoundTag multTag = exp.getCompound(entity.getStringUUID());
                 if (multTag.contains("time") && time - multTag.getLong("time") < 60000) {
                     int mult = multTag.getInt("damage");
                     damage *= mult;
@@ -87,7 +91,7 @@ public class EffectDamageCrossbowQuartz extends EffectDamagePotion{
                     multTag.putLong("time", time);
                     multTag.putInt("damage", 1);
                 }
-                exp.put(entity.getUUID().toString(), multTag);
+                exp.put(entity.getStringUUID(), multTag);
             } else {
                 CompoundTag multTag = new CompoundTag();
                 multTag.putLong("time", time);
@@ -95,12 +99,16 @@ public class EffectDamageCrossbowQuartz extends EffectDamagePotion{
                 exp.put(entity.getStringUUID(), multTag);
             }
             tag.put("exponential_damage", exp);
+            sourceItem.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             if (shooter instanceof Player player)
                 player.getInventory().setChanged();
         }
+
+        DamageSource damageSource = this.source.apply(projectileEntity);
         boolean hurt = entity.hurt(this.source.apply(projectileEntity), damage);
+
         if (hurt) {
-            entity.setSecondsOnFire(this.fire);
+            entity.setRemainingFireTicks(this.fire);
         }
 
         if (hurt && entity instanceof LivingEntity livingTarget) {
@@ -117,15 +125,14 @@ public class EffectDamageCrossbowQuartz extends EffectDamagePotion{
                 }
             }
 
-            if (projectileEntity != null && !projectileEntity.level().isClientSide && shooter instanceof LivingEntity livingShooter) {
-                EnchantmentHelper.doPostHurtEffects(livingTarget, shooter);
-                EnchantmentHelper.doPostDamageEffects(livingShooter, livingTarget);
+            if (projectileEntity != null && projectileEntity.level() instanceof ServerLevel serverLevel && shooter instanceof LivingEntity livingShooter) {
+                EnchantmentHelper.doPostAttackEffects(serverLevel, livingTarget, damageSource);
             }
             if (livingTarget.isAffectedByPotions()) {
                 for(MobEffectInstance mobeffectinstance : effectInstances) {
-                    MobEffect mobeffect = mobeffectinstance.getEffect();
-                    if (mobeffect.isInstantenous()) {
-                        mobeffect.applyInstantenousEffect(projectileEntity, shooter, livingTarget, mobeffectinstance.getAmplifier(), 1);
+                    Holder<MobEffect> mobeffect = mobeffectinstance.getEffect();
+                    if (mobeffect.value().isInstantenous()) {
+                        mobeffect.value().applyInstantenousEffect(projectileEntity, shooter, livingTarget, mobeffectinstance.getAmplifier(), 1);
                     } else {
                         MobEffectInstance mobeffectinstance1 = new MobEffectInstance(mobeffect, mobeffectinstance.getDuration(), mobeffectinstance.getAmplifier(), mobeffectinstance.isAmbient(), mobeffectinstance.isVisible());
                         livingTarget.addEffect(mobeffectinstance1, entity);

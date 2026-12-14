@@ -1,9 +1,8 @@
 package net.sirplop.aetherworks.api.capabilities;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 
-public interface IHeatCapability  extends ICapabilitySerializable<CompoundTag> {
+public interface IHeatCapability {
     String HEAT_CAPACITY = "aetherworks:heat_capacity";
     String HEAT = "aetherworks:heat";
 
@@ -19,9 +18,8 @@ public interface IHeatCapability  extends ICapabilitySerializable<CompoundTag> {
 
     double removeAmount(double value, boolean doRemove);
 
-    void writeToNBT(CompoundTag vnbt);
+    void writeToNBT(CompoundTag nbt);
+    void deserializeNBT(CompoundTag nbt);
 
     void onContentsChanged();
-
-    void invalidate();
 }

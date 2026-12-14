@@ -1,18 +1,21 @@
 package net.sirplop.aetherworks.blockentity;
 
-import com.rekindled.embers.api.capabilities.EmbersCapabilities;
 import com.rekindled.embers.api.event.DialInformationEvent;
 import com.rekindled.embers.api.power.IEmberCapability;
 import com.rekindled.embers.api.tile.IExtraDialInformation;
 import com.rekindled.embers.api.upgrades.UpgradeUtil;
 import com.rekindled.embers.block.MechEdgeBlockBase;
 import com.rekindled.embers.blockentity.FluidVesselBlockEntity;
+import com.rekindled.embers.compat.legacy.capabilities.ForgeCapabilities;
+import com.rekindled.embers.datagen.EmbersSounds;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import com.rekindled.embers.power.DefaultEmberCapability;
 import com.rekindled.embers.util.EmbersColors;
+import com.rekindled.embers.util.sound.ISoundController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,24 +29,29 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.phys.AABB;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.api.capabilities.IHeatCapability;
-import net.sirplop.aetherworks.capabilities.AWCapabilities;
 import net.sirplop.aetherworks.datagen.AWSounds;
 import net.sirplop.aetherworks.power.DefaultHeatCapability;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
-public class AetherForgeBlockEntity extends BlockEntity implements IForge, IExtraDialInformation {
+public class AetherForgeBlockEntity extends BlockEntity implements IForge, IExtraDialInformation, ISoundController {
+    public static final int SOUND_LOW = 1;
+    public static final int SOUND_MID = 2;
+    public static final int SOUND_HIGH = 3;
+    public static final int SOUND_DANGER = 4;
+    public static final int[] SOUND_IDS = new int[]{SOUND_LOW, SOUND_MID, SOUND_HIGH, SOUND_DANGER};
+
+    HashSet<Integer> soundsPlaying = new HashSet<>();
+    public float forgePitch = 1.0f;
+
     public AetherForgeBlockEntity(BlockPos pPos, BlockState pBlockState) {
         super(AWRegistry.AETHER_FORGE_BLOCK_ENTITY.get(), pPos, pBlockState);
         emberCapability.setEmberCapacity(5000);
@@ -128,6 +136,7 @@ public class AetherForgeBlockEntity extends BlockEntity implements IForge, IExtr
     public static void clientTick(Level level, BlockPos pos, BlockState state, AetherForgeBlockEntity blockEntity) {
         if (!level.isClientSide())
             return;
+        blockEntity.handleSound();
         if (++blockEntity.ticksExisted % 5 == 0)
         { //the client needs to populate the list of parts themselves.
             blockEntity.populateStructure();
@@ -293,7 +302,7 @@ public class AetherForgeBlockEntity extends BlockEntity implements IForge, IExtr
             return true;
         }
         else if (entity instanceof FluidVesselBlockEntity vessel) {
-            this.fluidHandlers.add(vessel.getCapability(ForgeCapabilities.FLUID_HANDLER).resolve().get());
+            this.fluidHandlers.add(vessel.getCapability(ForgeCapabilities.FLUID_HANDLER, null).resolveOptional().get());
             return true;
         }
 
@@ -301,8 +310,8 @@ public class AetherForgeBlockEntity extends BlockEntity implements IForge, IExtr
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        CompoundTag nbt = super.getUpdateTag();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag nbt = super.getUpdateTag(registries);
         emberCapability.writeToNBT(nbt);
         heatCapability.writeToNBT(nbt);
         return nbt;
@@ -314,53 +323,96 @@ public class AetherForgeBlockEntity extends BlockEntity implements IForge, IExtr
     }
 
     @Override
-    public void load(CompoundTag nbt) {
-        super.load(nbt);
-        emberCapability.deserializeNBT(nbt);
-        heatCapability.deserializeNBT(nbt);
-        if (nbt.contains("storedheat"))
-            storedHeat = nbt.getDouble("storedheat");
-        if (nbt.contains("danger"))
-            ticksInDanger = nbt.getInt("danger");
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        emberCapability.deserializeNBT(tag);
+        heatCapability.deserializeNBT(tag);
+        if (tag.contains("storedheat"))
+            storedHeat = tag.getDouble("storedheat");
+        if (tag.contains("danger"))
+            ticksInDanger = tag.getInt("danger");
     }
 
     @Override
-    public void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
-        emberCapability.writeToNBT(nbt);
-        heatCapability.writeToNBT(nbt);
-        nbt.putDouble("storedheat", storedHeat);
-        nbt.putInt("danger", ticksInDanger);
-    }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!this.remove) {
-            if (cap == EmbersCapabilities.EMBER_CAPABILITY) {
-                return emberCapability.getCapability(cap, side);
-            }
-            else if (cap == AWCapabilities.HEAT_CAPABILITY) {
-                return heatCapability.getCapability(cap, side);
-            }
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        emberCapability.invalidate();
-        heatCapability.invalidate();
-    }
-
-    @Override
-    public AABB getRenderBoundingBox() {
-        return new AABB(this.getBlockPos().above(1).north(2).east(2),
-                this.getBlockPos().south(2).west(2));
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        emberCapability.writeToNBT(tag);
+        heatCapability.writeToNBT(tag);
+        tag.putDouble("storedheat", storedHeat);
+        tag.putInt("danger", ticksInDanger);
     }
 
     @Override
     public void addDialInformation(Direction facing, List<Component> information, String dialType) {
         UpgradeUtil.throwEvent(this, new DialInformationEvent(this, information, dialType), List.of());
+    }
+
+    @Override
+    public void playSound(int id) {
+        float x = worldPosition.getX() + 0.5f;
+        float y = worldPosition.getY() + 0.5f;
+        float z = worldPosition.getZ() + 0.5f;
+        if (soundsPlaying.add(id)) {
+            forgePitch = 0.95f + level.random.nextFloat() * 0.1f;
+            switch (id) {
+                case SOUND_LOW -> EmbersSounds.playMachineSound(this, SOUND_LOW, AWSounds.FORGE_LOW_LOOP.get(), SoundSource.BLOCKS, true, 1.0f, forgePitch, x, y, z);
+                case SOUND_MID -> EmbersSounds.playMachineSound(this, SOUND_MID, AWSounds.FORGE_MID_LOOP.get(), SoundSource.BLOCKS, true, 1.0f, forgePitch, x, y, z);
+                case SOUND_HIGH -> EmbersSounds.playMachineSound(this, SOUND_HIGH, AWSounds.FORGE_HIGH_LOOP.get(), SoundSource.BLOCKS, true, 1.0f, forgePitch, x, y, z);
+                case SOUND_DANGER -> EmbersSounds.playMachineSound(this, SOUND_DANGER, AWSounds.FORGE_DANGER_LOOP.get(), SoundSource.BLOCKS, true, 1.0f, forgePitch, x, y, z);
+            }
+        }
+    }
+
+    @Override
+    public void stopSound(int id) {
+        soundsPlaying.remove(id);
+    }
+
+    @Override
+    public boolean isSoundPlaying(int id) {
+        return soundsPlaying.contains(id);
+    }
+
+    @Override
+    public int[] getSoundIDs() {
+        return SOUND_IDS;
+    }
+
+    @Override
+    public boolean shouldPlaySound(int id) {
+        return getSoundVolume(id) > 0;
+    }
+
+    private float getSoundVolume(int id) {
+        double heat = heatCapability.getHeat();
+        double lo, hi;
+        switch (id) {
+            case SOUND_LOW -> { lo = 700; hi = 2100; }
+            case SOUND_MID -> { lo = 2100; hi = 2500; }
+            case SOUND_HIGH -> { lo = 2500; hi = 2800; }
+            case SOUND_DANGER -> { lo = 2800; hi = Double.MAX_VALUE; }
+            default -> { return 0f; }
+        }
+        if (heat <= lo - 25)
+            return 0f;
+        if (heat < lo)
+            return (float) ((heat - (lo - 25)) / 25.0);
+        if (heat >= hi) {
+            if (id == SOUND_HIGH)
+                return Math.max(0.75f, (float) ((hi + 25 - heat) / 25.0));
+            else
+                return hi == Double.MAX_VALUE ? 1.0f : (float) ((hi + 25 - heat) / 25.0);
+        }
+        return 1.0f;
+    }
+
+    @Override
+    public float getCurrentVolume(int id, float volume) {
+        return getSoundVolume(id);
+    }
+
+    @Override
+    public float getCurrentPitch(int id, float pitch) {
+        return forgePitch;
     }
 }

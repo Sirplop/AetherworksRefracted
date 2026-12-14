@@ -31,7 +31,7 @@ public class AetheriumAnvilCategory implements IRecipeCategory<IAetheriumAnvilRe
     private final IDrawable background;
     private final IDrawable icon;
     public static Component title = Component.translatable(Aetherworks.MODID + ".jei.recipe.aetherium_anvil");
-    public static ResourceLocation texture = new ResourceLocation(Aetherworks.MODID, "textures/gui/jei_anvil.png");
+    public static ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/gui/jei_anvil.png");
 
     public AetheriumAnvilCategory(IGuiHelper helper) {
         background = helper.createDrawable(texture, 0, 0, 111, 99);
@@ -49,13 +49,18 @@ public class AetheriumAnvilCategory implements IRecipeCategory<IAetheriumAnvilRe
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public IDrawable getIcon() {
+        return icon;
     }
 
     @Override
-    public IDrawable getIcon() {
-        return icon;
+    public int getWidth() {
+        return 111;
+    }
+
+    @Override
+    public int getHeight() {
+        return 99;
     }
 
     @Override
@@ -76,6 +81,8 @@ public class AetheriumAnvilCategory implements IRecipeCategory<IAetheriumAnvilRe
     @Override
     public void draw(IAetheriumAnvilRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         Font fontRenderer = Minecraft.getInstance().font;
+
+        background.draw(guiGraphics);
 
         //number of hits
         GuiCodex.drawTextGlowing(fontRenderer, guiGraphics, Component.translatable(Aetherworks.MODID + ".jei.recipe.aetherium_anvil.hits", recipe.getNumberOfHits()).getVisualOrderText(), 42, 31);

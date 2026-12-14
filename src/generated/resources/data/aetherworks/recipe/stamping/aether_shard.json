@@ -1,0 +1,13 @@
+{
+  "type": "embers:stamping",
+  "fluid": {
+    "fluid": "aetherworks:aether_gas_impure",
+    "amount": 10
+  },
+  "output": {
+    "item": "aetherworks:aether_shard"
+  },
+  "stamp": {
+    "item": "embers:flat_stamp"
+  }
+}

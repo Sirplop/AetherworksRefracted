@@ -1,13 +1,11 @@
 package net.sirplop.aetherworks.compat.jei;
 
-import com.rekindled.embers.compat.jei.IngotTooltipCallback;
-import com.rekindled.embers.util.Misc;
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
@@ -28,7 +26,7 @@ public class MetalFormingCategory implements IRecipeCategory<IMetalFormerRecipe>
     private final IDrawable background;
     private final IDrawable icon;
     public static Component title = Component.translatable(Aetherworks.MODID + ".jei.recipe.metal_forming");
-    public static ResourceLocation texture = new ResourceLocation(Aetherworks.MODID, "textures/gui/jei_metal_former.png");
+    public static ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/gui/jei_metal_former.png");
 
     public MetalFormingCategory(IGuiHelper helper) {
         background = helper.createDrawable(texture, 0, 0, 87, 75);
@@ -46,13 +44,18 @@ public class MetalFormingCategory implements IRecipeCategory<IMetalFormerRecipe>
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public IDrawable getIcon() {
+        return icon;
     }
 
     @Override
-    public IDrawable getIcon() {
-        return icon;
+    public int getWidth() {
+        return 87;
+    }
+
+    @Override
+    public int getHeight() {
+        return 75;
     }
 
     @Override
@@ -62,15 +65,17 @@ public class MetalFormingCategory implements IRecipeCategory<IMetalFormerRecipe>
         builder.addSlot(RecipeIngredientRole.OUTPUT, 61, 21).addItemStack(recipe.getResultItem());
 
         builder.addSlot(RecipeIngredientRole.INPUT, 5, 39)
-                .addTooltipCallback(IngotTooltipCallback.INSTANCE)
+                .addRichTooltipCallback(IngotRichTooltipCallback.INSTANCE)
                 .setFluidRenderer(1000, false, 16, 34)
-                .addIngredients(ForgeTypes.FLUID_STACK, recipe.getDisplayInputFluid().getFluids());
+                .addIngredients(NeoForgeTypes.FLUID_STACK, recipe.getDisplayInputFluid().getFluids());
     }
 
     @SuppressWarnings("resource")
     @Override
     public void draw(IMetalFormerRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
         Font fontRenderer = Minecraft.getInstance().font;
+
+        background.draw(guiGraphics);
 
         Vec3 color = new Vec3(255, 181, 77).lerp(new Vec3(255, 77, 77), (double) (recipe.getTemperature() - 2000) / 900);
         int colorVal = (int)color.x << 16 | (int)color.y << 8 | (int)color.z;

@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "curios"
+    }
+  ],
+  "type": "aetherworks:tool_station",
+  "inputs": [
+    {
+      "item": "aetherworks:aether_shard"
+    },
+    {
+      "tag": "c:plates/dawnstone"
+    },
+    {
+      "item": "embers:ember_bulb"
+    },
+    {
+      "tag": "c:plates/dawnstone"
+    },
+    {
+      "item": "aetherworks:aether_shard"
+    }
+  ],
+  "output": {
+    "count": 1,
+    "item": "aetherworks:aether_ember_bulb"
+  },
+  "temperature": 2500,
+  "temperature_rate": 15
+}

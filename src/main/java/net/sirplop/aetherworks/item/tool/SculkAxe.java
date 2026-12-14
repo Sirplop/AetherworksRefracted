@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.datagen.AWBlockTags;
 import net.sirplop.aetherworks.lib.AWHarvestHelper;
@@ -77,9 +80,10 @@ public class SculkAxe extends AOEEmberDiggerItem{
     }
 
     @Override
-    public int getUseDuration(@NotNull ItemStack pStack) {
+    public int getUseDuration(@NotNull ItemStack pStack, @NotNull LivingEntity pEntity) {
         return 72000;
     }
+
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return slotChanged || !ItemStack.matches(oldStack, newStack);
@@ -138,7 +142,7 @@ public class SculkAxe extends AOEEmberDiggerItem{
             BlockPos start = dir.offsetBlock(pos).above(5);
             for (int i = 0; i < 10; i++) {
                 BlockPos check = start.below(i);
-                if (level.getBlockState(check).isAir() && saplingInfo.canSurvive(level.getBlockState(check), level, check)) {
+                if (level.getBlockState(check).isAir() && saplingInfo.defaultBlockState().canSurvive(level, check)) {
                     placePos = check;
                     break;
                 }
@@ -197,27 +201,27 @@ public class SculkAxe extends AOEEmberDiggerItem{
                     placePos.getZ() + 0.5,
                     50, 0.5, 0.2, 0.5, 1f);
             if (!player.isCreative())
-                player.getMainHandItem().hurt(2, level.random, (ServerPlayer) player);
+                player.getUseItem().hurtAndBreak(2, (ServerPlayer) player, Utils.getPlayerUseHandSlot(player));
         }
     }
     private List<BlockPos> tryTwoByTwoSapling(SaplingBlock sapling, Level level, BlockPos pos, int pXOffset, int pZOffset) {
         List<BlockPos> ret = new ArrayList<>();
         //check the 3 available positions to see if it's viable to place all 3 saplings.
         BlockPos work = pos.offset(pXOffset + 1, 0, pZOffset);
-        if (level.getBlockState(work).isAir() && sapling.canSurvive(level.getBlockState(work), level, work)) {
+        if (level.getBlockState(work).isAir() && sapling.defaultBlockState().canSurvive(level, work)) {
             ret.add(work);
         } else {
             return ret;
         }
         work = pos.offset(pXOffset, 0, pZOffset + 1);
-        if (level.getBlockState(work).isAir() && sapling.canSurvive(level.getBlockState(work), level, work)) {
+        if (level.getBlockState(work).isAir() && sapling.defaultBlockState().canSurvive(level, work)) {
             ret.add(work);
         } else {
             ret.clear();
             return ret;
         }
         work = pos.offset(pXOffset + 1, 0, pZOffset + 1);
-        if (level.getBlockState(work).isAir() && sapling.canSurvive(level.getBlockState(work), level, work)) {
+        if (level.getBlockState(work).isAir() && sapling.defaultBlockState().canSurvive(level, work)) {
             ret.add(work);
         } else {
             ret.clear();
@@ -242,7 +246,7 @@ public class SculkAxe extends AOEEmberDiggerItem{
             return result;
         }
 
-        HitResult pick = playerIn.pick(playerIn.getBlockReach(), 0.0F, false);
+        HitResult pick = playerIn.pick(playerIn.blockInteractionRange(), 0.0F, false);
         // Hit something that wasn't a block.
         if (pick instanceof BlockHitResult blockHitResult && !worldIn.getBlockState(blockHitResult.getBlockPos()).isAir()) {
             return result;
@@ -252,7 +256,7 @@ public class SculkAxe extends AOEEmberDiggerItem{
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, net.minecraftforge.common.ToolAction toolAction) {
-        return net.minecraftforge.common.ToolActions.DEFAULT_AXE_ACTIONS.contains(toolAction);
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+        return ItemAbilities.DEFAULT_AXE_ACTIONS.contains(itemAbility);
     }
 }

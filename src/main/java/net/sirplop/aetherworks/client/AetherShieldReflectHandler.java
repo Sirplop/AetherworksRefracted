@@ -8,12 +8,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.sirplop.aetherworks.item.AetherShield;
 import net.sirplop.aetherworks.util.Utils;
 
@@ -31,7 +31,7 @@ public class AetherShieldReflectHandler {
 
     private static final GlowParticleOptions GLOW = new GlowParticleOptions(Misc.colorFromInt(Utils.AETHERIUM_PROJECTILE_COLOR.getRGB()), 4f, 5);
     @SubscribeEvent
-    public static void onUpdateEvent(TickEvent.ClientTickEvent event) {
+    public static void onUpdateEvent(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
         assert level != null;
         for (Projectile e : affectedProjectiles) {
@@ -54,6 +54,8 @@ public class AetherShieldReflectHandler {
 
     @SubscribeEvent
     public static void onEntityLeaveEvent(EntityLeaveLevelEvent event) {
+        if (!(event.getLevel() instanceof ClientLevel))
+            return;
         Entity ent = event.getEntity();
         if (ent instanceof Projectile p) {
             affectedProjectiles.remove(p);

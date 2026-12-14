@@ -2,7 +2,12 @@ package net.sirplop.aetherworks.recipe;
 
 import javax.annotation.Nullable;
 
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.crafting.CraftingInput;
 import org.jetbrains.annotations.NotNull;
 import com.google.gson.JsonObject;
 
@@ -10,7 +15,6 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -24,19 +28,16 @@ import net.sirplop.aetherworks.item.PotionGemItem;
 
 public class PotionGemSocketRecipe implements CraftingRecipe {
 
+    public static final PotionGemSocketRecipe INSTANCE = new PotionGemSocketRecipe();
     public static final Serializer SERIALIZER = new Serializer();
 
-    public final ResourceLocation id;
-
-    public PotionGemSocketRecipe(ResourceLocation id) {
-        this.id = id;
-    }
+    public PotionGemSocketRecipe() { }
 
     @Override
-    public boolean matches(CraftingContainer container, @NotNull Level level) {
+    public boolean matches(CraftingInput container, @NotNull Level level) {
         ItemStack crown = ItemStack.EMPTY;
         ItemStack gem = ItemStack.EMPTY;
-        for (int i = 0; i < container.getContainerSize(); i++) {
+        for (int i = 0; i < container.size(); i++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty()) {
                 if (stack.getItem() instanceof AetherCrownItem) {
@@ -57,13 +58,13 @@ public class PotionGemSocketRecipe implements CraftingRecipe {
         /*ItemStack crown = ItemStack.EMPTY;
         int crowns = 0;
         int gems = 0;
-        for (int i = 0; i < container.getContainerSize(); i ++) {
+        for (int i = 0; i < container.size(); i ++) {
             ItemStack stack = container.getItem(i);
             if (stack.getItem() instanceof AetherCrownItem) {
                 crown = stack;
             }
         }
-        for (int i = 0; i < container.getContainerSize(); i ++) {
+        for (int i = 0; i < container.size(); i ++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty()) {
                 if (stack.getItem() instanceof AetherCrownItem) {
@@ -79,16 +80,16 @@ public class PotionGemSocketRecipe implements CraftingRecipe {
     }
 
     @Override
-    public @NotNull ItemStack assemble(CraftingContainer container, @NotNull RegistryAccess registryAccess) {
+    public @NotNull ItemStack assemble(CraftingInput container, @NotNull HolderLookup.Provider registryAccess) {
         ItemStack crown = ItemStack.EMPTY;
 
-        for (int i = 0; i < container.getContainerSize(); i++) {
+        for (int i = 0; i < container.size(); i++) {
             if (!container.getItem(i).isEmpty() && container.getItem(i).getItem() instanceof AetherCrownItem) {
                 crown = container.getItem(i).copy();
             }
         }
         if (!crown.isEmpty()) {
-            for (int i = 0; i < container.getContainerSize(); i++) {
+            for (int i = 0; i < container.size(); i++) {
                 ItemStack stack = container.getItem(i);
                 if (!stack.isEmpty() && stack.getItem() instanceof PotionGemItem) {
                     AetherCrownItem.attachGem(crown, stack.copyWithCount(1));
@@ -100,16 +101,16 @@ public class PotionGemSocketRecipe implements CraftingRecipe {
     }
 
     @Override
-    public @NotNull NonNullList<ItemStack> getRemainingItems(CraftingContainer container) {
-        NonNullList<ItemStack> gems = NonNullList.withSize(container.getContainerSize(), ItemStack.EMPTY);
-        for (int i = 0; i < container.getContainerSize(); i++) {
+    public @NotNull NonNullList<ItemStack> getRemainingItems(CraftingInput container) {
+        NonNullList<ItemStack> gems = NonNullList.withSize(container.size(), ItemStack.EMPTY);
+        for (int i = 0; i < container.size(); i++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty()) {
                 if (stack.getItem() instanceof AetherCrownItem crown) {
-                    if (crown.hasAttachedGem(stack)) {
-                        ItemStack gem = crown.getAttachedGem(stack);
-                        for (int x = 0; x < container.getContainerSize(); x++) {
-                            if (container.canPlaceItem(x, gem)) {
+                    if (AetherCrownItem.hasAttachedGem(stack)) {
+                        ItemStack gem = AetherCrownItem.getAttachedGem(stack);
+                        for (int x = 0; x < container.size(); x++) {
+                            if (container.getItem(x).isEmpty()) {
                                 gems.set(x, gem);
                                 return gems;
                             }
@@ -129,7 +130,7 @@ public class PotionGemSocketRecipe implements CraftingRecipe {
     }
 
     @Override
-    public @NotNull ItemStack getResultItem(@NotNull RegistryAccess registryAccess) {
+    public @NotNull ItemStack getResultItem(@NotNull HolderLookup.Provider registryAccess) {
         return new ItemStack(AWRegistry.AETHER_CROWN.get());
     }
 
@@ -143,10 +144,6 @@ public class PotionGemSocketRecipe implements CraftingRecipe {
         return false;
     }
 
-    @Override
-    public @NotNull ResourceLocation getId() {
-        return id;
-    }
 
     @Override
     public @NotNull RecipeSerializer<?> getSerializer() {
@@ -159,18 +156,13 @@ public class PotionGemSocketRecipe implements CraftingRecipe {
     }
 
     public static class Serializer implements RecipeSerializer<PotionGemSocketRecipe> {
+        private static final MapCodec<PotionGemSocketRecipe> CODEC = MapCodec.unit(PotionGemSocketRecipe.INSTANCE);
+        private static final StreamCodec<RegistryFriendlyByteBuf, PotionGemSocketRecipe> STREAM_CODEC =
+                StreamCodec.unit(PotionGemSocketRecipe.INSTANCE);
 
         @Override
-        public @NotNull PotionGemSocketRecipe fromJson(@NotNull ResourceLocation recipeId, @NotNull JsonObject json) {
-            return new PotionGemSocketRecipe(recipeId);
-        }
-
+        public MapCodec<PotionGemSocketRecipe> codec() { return CODEC; }
         @Override
-        public @Nullable PotionGemSocketRecipe fromNetwork(@NotNull ResourceLocation recipeId, @NotNull FriendlyByteBuf buffer) {
-            return new PotionGemSocketRecipe(recipeId);
-        }
-
-        @Override
-        public void toNetwork(@NotNull FriendlyByteBuf buffer, @NotNull PotionGemSocketRecipe recipe) { }
+        public StreamCodec<RegistryFriendlyByteBuf, PotionGemSocketRecipe> streamCodec() { return STREAM_CODEC; }
     }
 }

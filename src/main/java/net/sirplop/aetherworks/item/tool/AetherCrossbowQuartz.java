@@ -7,6 +7,8 @@ import com.rekindled.embers.api.projectile.ProjectileFireball;
 import com.rekindled.embers.damage.DamageEmber;
 import com.rekindled.embers.datagen.EmbersDamageTypes;
 import com.rekindled.embers.datagen.EmbersSounds;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
@@ -19,13 +21,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.api.damage.EffectDamageCrossbowQuartz;
 import net.sirplop.aetherworks.util.Utils;
@@ -42,7 +45,7 @@ public class AetherCrossbowQuartz extends AetherCrossbow {
 
     @Override
     public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         boolean changed = false;
         if (tag.contains("exponential_damage")) {
             CompoundTag exp = tag.getCompound("exponential_damage");
@@ -64,6 +67,7 @@ public class AetherCrossbowQuartz extends AetherCrossbow {
                 exp.remove(key);
             }
             tag.put("exponential_damage", exp);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         }
         if (changed && entity instanceof Player player)
             player.getInventory().setChanged();
@@ -86,9 +90,12 @@ public class AetherCrossbowQuartz extends AetherCrossbow {
             spawnDistance = (float) Math.min(spawnDistance, traceResult.getLocation().distanceTo(eyesPos));
 
         Vec3 launchPos = eyesPos.add(entity.getLookAngle().scale(spawnDistance));
-        int powerLevel = EnchantmentHelper.getEnchantmentLevel(Enchantments.POWER_ARROWS, entity);
-        int knockback = EnchantmentHelper.getEnchantmentLevel(Enchantments.PUNCH_ARROWS, entity);
-        int fire = EnchantmentHelper.getEnchantmentLevel(Enchantments.FLAMING_ARROWS, entity) > 0 ? 100 : 0;
+
+        HolderLookup.Provider registries = entity.registryAccess();
+        int powerLevel = EnchantmentHelper.getEnchantmentLevel(registries.holderOrThrow(Enchantments.POWER), entity);
+        int knockback = EnchantmentHelper.getEnchantmentLevel(registries.holderOrThrow(Enchantments.PUNCH), entity);
+        int fire = EnchantmentHelper.getEnchantmentLevel(registries.holderOrThrow(Enchantments.FLAME), entity) > 0 ? 100 : 0;
+
         float damage = 9f + (powerLevel * 0.5f);
         float size = 6f;
         float aoeSize = 1f;
@@ -104,12 +111,12 @@ public class AetherCrossbowQuartz extends AetherCrossbow {
 
         Function<Entity, DamageSource> damageSource = e ->  new DamageEmber(level.registryAccess().registry(Registries.DAMAGE_TYPE).get().getHolderOrThrow(EmbersDamageTypes.EMBER_KEY), e, true);
         EffectDamageCrossbowQuartz dam = new EffectDamageCrossbowQuartz(damage, knockback, damageSource, fire, 1.0,
-                List.of(new MobEffectInstance(AWRegistry.EFFECT_MOONFIRE.get(), 200, 1, false, true, true)), stack);
+                List.of(new MobEffectInstance(AWRegistry.EFFECT_MOONFIRE, 200, 1, false, true, true)), stack);
         EffectArea effect = new EffectArea(dam, aoeSize, false);
         ProjectileFireball fireball = new ProjectileFireball(entity, launchPos, direction, size, lifetime, effect);
         fireball.setColor(Utils.AETHERIUM_PROJECTILE_COLOR);
         EmberProjectileEvent event = new EmberProjectileEvent(entity, stack, 1, fireball);
-        MinecraftForge.EVENT_BUS.post(event);
+        NeoForge.EVENT_BUS.post(event);
         if (!event.isCanceled()) {
             for (IProjectilePreset projectile : event.getProjectiles()) {
                 projectile.shoot(level);
@@ -123,8 +130,6 @@ public class AetherCrossbowQuartz extends AetherCrossbow {
         }
         if (entity instanceof Player player && player.getAbilities().instabuild)
             return;
-        stack.hurtAndBreak(1, entity, (ent) -> {
-            ent.broadcastBreakEvent(hand);
-        });
+        stack.hurtAndBreak(1, entity, LivingEntity.getSlotForHand(hand));
     }
 }

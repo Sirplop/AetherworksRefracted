@@ -1,4 +1,4 @@
-// 1.20.1	2025-08-28T22:10:03.0945067	Item Models: aetherworks
+// 1.21.1	2026-12-14T01:28:46.2902308	Item Models: aetherworks
 c63491e0b5a333cca17d004848192c4d425b16c5 assets/aetherworks/models/item/aetherial_plating.json
 263c3fa599b16e43c5708ed4242608e4931d5e1b assets/aetherworks/models/item/aetheriometer.json
 d45f4464b3b643edba8fc5cf621a56ccd8646486 assets/aetherworks/models/item/aetherium_lens.json
@@ -9,13 +9,13 @@ b47ee9359e93621f4b6adf9d345d037c629ce41b assets/aetherworks/models/item/aether_c
 747bea2fa44965b8d1c84c0548b741d789687391 assets/aetherworks/models/item/aether_ember_bulb.json
 0a3c379c9d136f3bbf68328933c9f387b5080494 assets/aetherworks/models/item/aether_ember_cartridge.json
 0e33b6daf52b6900c526488d4273e602597bde1b assets/aetherworks/models/item/aether_ember_jar.json
-70ce896ecc74bbf6d589d01eda791a63f82c6f6b assets/aetherworks/models/item/aether_gas_bucket.json
-04967a2bf6eb99bc6950aecedb0c6cfdf5eda47a assets/aetherworks/models/item/aether_gas_impure_bucket.json
-4bb1efe1a390c769d41c89fc939de03a366a7a0f assets/aetherworks/models/item/aether_gas_painful_bucket.json
+74af33529b1fa4a574e156c9fe45e7e834e320cb assets/aetherworks/models/item/aether_gas_bucket.json
+bf2a72c2c410a7b944fafe5178957f4c55150348 assets/aetherworks/models/item/aether_gas_impure_bucket.json
+31dd8a0426813ebe7356f03c84f94bb28f85bfe6 assets/aetherworks/models/item/aether_gas_painful_bucket.json
 fbc8430361123d3d8b6f0934a6512c3fb73ad137 assets/aetherworks/models/item/aether_pearl.json
 0b718e1b3586e6a0237231dbe4812574db3a24c2 assets/aetherworks/models/item/aether_shard.json
 70319a91ad6ce7cd4961b6e8620f657c388ff1a2 assets/aetherworks/models/item/agrarian_liners.json
-ce6d19c017143f96280be7542001aeea0950a273 assets/aetherworks/models/item/alchemic_precursor_bucket.json
+a27bb014ad9ca9bf8b926eb579677d8004d8f222 assets/aetherworks/models/item/alchemic_precursor_bucket.json
 79ae357df31f9f4a442e5b74b39d8bc080f9c938 assets/aetherworks/models/item/aspectus_aetherium.json
 8ceb77d5b0cfdd2e8550e58f4d10ecd23d9e50aa assets/aetherworks/models/item/axe_ender.json
 d92da9d00da7ffbb60bdd2c2f0f5e72bc6ae62d6 assets/aetherworks/models/item/axe_head.json
@@ -30,6 +30,7 @@ e34079e5e57625800ffe032d11dda490cc451dde assets/aetherworks/models/item/crossbow
 ca44ee2aaaee414c16a2be2bcfe6db02fff6ba96 assets/aetherworks/models/item/crossbow_limbs_crude.json
 38f2efd2604104e7f06f884924f996abe18ab030 assets/aetherworks/models/item/crossbow_limbs_magma.json
 51ca469ffcab58511baae71669fc66ebcf32d2c6 assets/aetherworks/models/item/crossbow_limbs_quartz.json
+858e3a9e43e81dbb3328772a75fe9df28b40c84c assets/aetherworks/models/item/debug_meteor.json
 28474dd8c8122c505f3b07448b6046b286504081 assets/aetherworks/models/item/focus_crystal.json
 d70756c507122f953a0c2e7f083fa4dc535b9467 assets/aetherworks/models/item/gem_aether.json
 39f4e23dd0c1718076526563b856f5e161b0249a assets/aetherworks/models/item/geode_basic.json

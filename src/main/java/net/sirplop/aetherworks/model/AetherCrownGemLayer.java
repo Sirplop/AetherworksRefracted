@@ -3,7 +3,6 @@ package net.sirplop.aetherworks.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.rekindled.embers.EmbersClientEvents;
-import com.rekindled.embers.util.Misc;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -13,14 +12,16 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.ForgeHooksClient;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.item.AetherCrownItem;
 import net.sirplop.aetherworks.item.PotionGemItem;
 import org.jetbrains.annotations.NotNull;
@@ -55,7 +56,7 @@ public class AetherCrownGemLayer<T extends LivingEntity, M extends HumanoidModel
                 float r = Math.min(1f, coeff * (float)(color >> 16 & 255) / 255.0F);
                 float g = Math.min(1f, coeff * (float)(color >> 8 & 255) / 255.0F);
                 float b = Math.min(1f, coeff * (float)(color & 255) / 255.0F);
-                ResourceLocation textureLoc = new ResourceLocation(ForgeHooksClient.getArmorTexture(livingEntity, itemstack, "bro_specify_your_armor_texture", EquipmentSlot.HEAD, "overlay"));
+                ResourceLocation textureLoc = getArmorTexture(crown, itemstack, livingEntity, true);
                 this.renderModel(poseStack, multiBufferSource, packedLight, crown, model, r, g, b, textureLoc);
             }
             //render crown
@@ -64,13 +65,20 @@ public class AetherCrownGemLayer<T extends LivingEntity, M extends HumanoidModel
             float r = 1 - ((144 * timerSine) / 255);
             float g = 1 - ((72 * timerSine) / 255);
             float b = 1 - ((13 * timerSine) / 255);
-            ResourceLocation textureLoc = new ResourceLocation(ForgeHooksClient.getArmorTexture(livingEntity, itemstack, "bro_specify_your_armor_texture", EquipmentSlot.HEAD, null));
+            ResourceLocation textureLoc = getArmorTexture(crown, itemstack, livingEntity, false);
             this.renderModel(poseStack, multiBufferSource, packedLight, crown, model,r, g, b, textureLoc);
         }
+    }
+
+    //AetherCrownItem.getArmorTexture picks the texture by the layer's dyeable flag; assetName/suffix are unused by it.
+    private static ResourceLocation getArmorTexture(AetherCrownItem crown, ItemStack stack, LivingEntity entity, boolean overlay) {
+        return crown.getArmorTexture(stack, entity, EquipmentSlot.HEAD,
+                new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "aether_crown"), "", overlay), false);
     }
     //amazing copy+paste, m'lord!
     private void renderModel(PoseStack p_289664_, MultiBufferSource p_289689_, int p_289681_, ArmorItem p_289650_, Model p_289658_, float p_289678_, float p_289674_, float p_289693_, ResourceLocation armorResource) {
         VertexConsumer vertexconsumer = p_289689_.getBuffer(RenderType.armorCutoutNoCull(armorResource));
-        p_289658_.renderToBuffer(p_289664_, vertexconsumer, p_289681_, OverlayTexture.NO_OVERLAY, p_289678_, p_289674_, p_289693_, 1.0F);
+        p_289658_.renderToBuffer(p_289664_, vertexconsumer, p_289681_, OverlayTexture.NO_OVERLAY,
+                FastColor.ARGB32.color(255, (int)(p_289678_ * 255), (int)(p_289674_ * 255), (int)(p_289693_ * 255)));
     }
 }

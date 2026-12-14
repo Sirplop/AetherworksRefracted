@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:sweet_berry_bush",
+    "minecraft:cave_vines",
+    "minecraft:cave_vines_plant",
+    {
+      "id": "farmersdelight:tomatoes",
+      "required": false
+    }
+  ]
+}

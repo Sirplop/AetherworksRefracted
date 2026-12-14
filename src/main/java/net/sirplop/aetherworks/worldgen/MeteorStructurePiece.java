@@ -28,8 +28,8 @@ public class MeteorStructurePiece  extends StructurePiece {
         final int range = 16;
         ChunkPos chunkPos = new ChunkPos(origin);
 
-        return new BoundingBox(chunkPos.getMinBlockX() - range, origin.getY(),
-                chunkPos.getMinBlockZ() - range, chunkPos.getMaxBlockX() + range, origin.getY(),
+        return new BoundingBox(chunkPos.getMinBlockX() - range, origin.getY() - (int)sizeY,
+                chunkPos.getMinBlockZ() - range, chunkPos.getMaxBlockX() + range, origin.getY() + (int)sizeY,
                 chunkPos.getMaxBlockZ() + range);
     }
     public MeteorStructurePiece(CompoundTag tag) {
@@ -54,6 +54,7 @@ public class MeteorStructurePiece  extends StructurePiece {
         tag.putFloat(PlacedMeteorSettings.TAG_SIZE_X, settings.getSizeX());
         tag.putFloat(PlacedMeteorSettings.TAG_SIZE_Y, settings.getSizeY());
         tag.putFloat(PlacedMeteorSettings.TAG_SIZE_Z, settings.getSizeZ());
+        tag.putBoolean(PlacedMeteorSettings.TAG_CRATER_LIQUID, settings.getLiquidCrater());
     }
 
     @Override

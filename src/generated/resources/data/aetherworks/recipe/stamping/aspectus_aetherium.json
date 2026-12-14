@@ -1,0 +1,16 @@
+{
+  "type": "embers:stamping",
+  "input": {
+    "item": "embers:ember_shard"
+  },
+  "fluid": {
+    "fluid": "aetherworks:aether_gas",
+    "amount": 90
+  },
+  "output": {
+    "item": "aetherworks:aspectus_aetherium"
+  },
+  "stamp": {
+    "item": "embers:ingot_stamp"
+  }
+}

@@ -4,9 +4,9 @@ package net.sirplop.aetherworks.item;
 import com.rekindled.embers.api.capabilities.EmbersCapabilities;
 import com.rekindled.embers.item.EmberStorageItem;
 import com.rekindled.embers.item.IEmbersCurioItem;
+import com.rekindled.embers.util.CapabilityCompat;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.util.MoonlightRepair;
@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import com.rekindled.embers.compat.legacy.capabilities.ICapabilityProvider;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 
@@ -33,9 +33,9 @@ public class AetherEmberBulbItem extends EmberStorageItem implements IEmbersCuri
 
     @Override
     public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
-        var cap = stack.getCapability(EmbersCapabilities.EMBER_CAPABILITY, null);
+        var cap = CapabilityCompat.getCapability(stack, EmbersCapabilities.EMBER_CAPABILITY);
         if (cap.isPresent())
-            MoonlightRepair.tryFillWithEmber(cap.resolve().get(), world, entity, AWConfig.MOONSNARE_STRENGTH.get());
+            MoonlightRepair.tryFillWithEmber(cap.orElseThrow(), world, entity, AWConfig.MOONSNARE_STRENGTH.get());
     }
 
     @Override

@@ -3,7 +3,7 @@ package net.sirplop.aetherworks.item.tool;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,22 +19,24 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.common.util.Lazy;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
+import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
 import net.sirplop.aetherworks.AWConfig;
+import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.api.item.IHudFocus;
 import net.sirplop.aetherworks.lib.AWFluidNode;
 import net.sirplop.aetherworks.lib.AWHarvestHelper;
 import net.sirplop.aetherworks.util.AetheriumTiers;
 import net.sirplop.aetherworks.util.Utils;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 public class PrismarineShovel extends AOEEmberDiggerItem implements IHudFocus {
-    protected final Lazy<Integer> capacity = () -> AWConfig.PRISMARINE_SHOVEL_CAPACITY.get() * 1000;
+    private int getCapacity() {
+        return AWConfig.PRISMARINE_SHOVEL_CAPACITY.get() * 1000;
+    }
 
     private final GlowParticleOptions particle = new GlowParticleOptions(getParticleColor(), 1, 15);
 
@@ -49,36 +51,28 @@ public class PrismarineShovel extends AOEEmberDiggerItem implements IHudFocus {
 
     @Override
     public ItemStack getFocus(ItemStack stack) {
-        FluidHandlerItemStack fStack = new FluidHandlerItemStack(stack, capacity.get());
-        if (fStack.getFluid().isEmpty())
+        SimpleFluidContent content = stack.getOrDefault(AWRegistry.FLUID_CONTENT_COMPONENT, SimpleFluidContent.EMPTY);
+        if (content.isEmpty())
             return null;
-        else {
-            FluidStack fluid = fStack.getFluid();
-            return new ItemStack(fluid.getFluid().getBucket(), fluid.getAmount() / 1000);
-        }
+        FluidStack fluid = content.copy();
+        return new ItemStack(fluid.getFluid().getBucket(), fluid.getAmount() / 1000);
     }
     @Override
     public boolean showAmount() { return true; }
-
-    @Override
-    public ICapabilityProvider initCapabilities(@NotNull ItemStack stack, @Nullable CompoundTag nbt)
-    {
-        return new FluidHandlerItemStack(stack, capacity.get());
-    }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand handIn) {
         ItemStack stack = Utils.getPlayerInteractionHandItem(player, handIn);
         if (!(level instanceof ServerLevel))
             return InteractionResultHolder.pass(stack);;
-        HitResult pick = player.pick(player.getBlockReach(), 0.0F, true);
+        HitResult pick = player.pick(player.blockInteractionRange(), 0.0F, true);
 
         BlockHitResult blockHitResult = (BlockHitResult) pick;
         if (!level.getBlockState(blockHitResult.getBlockPos()).isAir()) {
             if (level.isClientSide())
                 return InteractionResultHolder.pass(stack);
 
-            FluidHandlerItemStack fStack = new FluidHandlerItemStack(stack, capacity.get());
+            FluidHandlerItemStack fStack = new FluidHandlerItemStack(AWRegistry.FLUID_CONTENT_COMPONENT, stack, getCapacity());
 
             BlockPos pos = blockHitResult.getBlockPos();
             BlockPos posRel = blockHitResult.getBlockPos().relative(blockHitResult.getDirection());
@@ -99,7 +93,7 @@ public class PrismarineShovel extends AOEEmberDiggerItem implements IHudFocus {
 
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
-        HitResult pick = context.getPlayer().pick(context.getPlayer().getBlockReach(), 0.0F, true);
+        HitResult pick = context.getPlayer().pick(context.getPlayer().blockInteractionRange(), 0.0F, true);
 
         BlockHitResult blockHitResult = (BlockHitResult) pick;
         if (!context.getLevel().getBlockState(blockHitResult.getBlockPos()).isAir()) {
@@ -150,7 +144,7 @@ public class PrismarineShovel extends AOEEmberDiggerItem implements IHudFocus {
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, net.minecraftforge.common.ToolAction toolAction) {
-        return net.minecraftforge.common.ToolActions.DEFAULT_SHOVEL_ACTIONS.contains(toolAction);
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+        return ItemAbilities.DEFAULT_SHOVEL_ACTIONS.contains(itemAbility);
     }
 }

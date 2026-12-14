@@ -1,0 +1,21 @@
+{
+  "type": "embers:mixing",
+  "inputs": [
+    {
+      "tag": "c:molten_gold",
+      "amount": 4
+    },
+    {
+      "tag": "c:molten_lead",
+      "amount": 4
+    },
+    {
+      "fluid": "embers:dwarven_oil",
+      "amount": 2
+    }
+  ],
+  "output": {
+    "amount": 10,
+    "fluid": "aetherworks:alchemic_precursor"
+  }
+}

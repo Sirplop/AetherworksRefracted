@@ -37,6 +37,7 @@ public class PlacedMeteorSettings {
         tag.putFloat(TAG_SIZE_X, meteorSizeX);
         tag.putFloat(TAG_SIZE_Y, meteorSizeY);
         tag.putFloat(TAG_SIZE_Z, meteorSizeZ);
+        tag.putBoolean(TAG_CRATER_LIQUID, liquidCrater);
         return tag;
     }
 

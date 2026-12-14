@@ -60,6 +60,94 @@
         "MCP_MAPPINGS": "parchment_2023.09.03-1.20.1"
       },
       "preLaunchTask": "prepareRunServerCompile"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "Client",
+      "presentation": {
+        "group": "Mod Development - AetherworksPort",
+        "order": 0
+      },
+      "projectName": "AetherworksPort",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\clientRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\clientRunVmArgs.txt",
+        "-Dfml.modFolders\u003daetherworks%%C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\bin\\main"
+      ],
+      "cwd": "${workspaceFolder}\\run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "Data",
+      "presentation": {
+        "group": "Mod Development - AetherworksPort",
+        "order": 1
+      },
+      "projectName": "AetherworksPort",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\dataRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\dataRunVmArgs.txt",
+        "-Dfml.modFolders\u003daetherworks%%C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\bin\\main"
+      ],
+      "cwd": "${workspaceFolder}\\run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "GameTestServer",
+      "presentation": {
+        "group": "Mod Development - AetherworksPort",
+        "order": 2
+      },
+      "projectName": "AetherworksPort",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\gameTestServerRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\gameTestServerRunVmArgs.txt",
+        "-Dfml.modFolders\u003daetherworks%%C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\bin\\main"
+      ],
+      "cwd": "${workspaceFolder}\\run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "Server",
+      "presentation": {
+        "group": "Mod Development - AetherworksPort",
+        "order": 3
+      },
+      "projectName": "AetherworksPort",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\serverRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\build\\moddev\\serverRunVmArgs.txt",
+        "-Dfml.modFolders\u003daetherworks%%C:\\Users\\sirpl\\Desktop\\boo\\Minecraft Modding\\AetherworksPort\\bin\\main"
+      ],
+      "cwd": "${workspaceFolder}\\run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
     }
   ]
 }

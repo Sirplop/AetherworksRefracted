@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -35,7 +36,7 @@ public class HoneyHoe extends AOEEmberHoeItem {
                 if (animal.getAge() == 0 && animal.canFallInLove() && Utils.hasEnoughDurability(stack, 5)) {
                     animal.setInLove(player);
                     if (!player.isCreative())
-                        stack.hurt(5, target.level().random, (ServerPlayer) player);
+                        stack.hurtAndBreak(5, (ServerPlayer) player, EquipmentSlot.MAINHAND);
                     Vec3 pos = target.position();
                     level.sendParticles(particle,
                             pos.x,
@@ -50,20 +51,6 @@ public class HoneyHoe extends AOEEmberHoeItem {
         return InteractionResult.PASS;
     }
 
-    @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (target.level() instanceof ServerLevel level) {
-            if (target instanceof Animal animal) {
-                animal.setLastHurtByMob(null);//this will kill animals that have half a heart
-                animal.heal(6);   //because hurtEnemy is called after death checks (why???)
-                moongazeOnStrike = false;
-            }
-        }
-        super.hurtEnemy(stack, target, attacker);
-        if (!moongazeOnStrike) {
-            moongazeOnStrike = true;
-            return false;
-        }
-        return true;
-    }
+    //Hits on animals are handled by AWEvents.honeyHoePacify, which cancels the damage
+    //entirely so the animal doesn't flash, get knocked back, or panic.
 }

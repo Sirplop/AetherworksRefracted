@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -13,11 +14,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.network.PacketDistributor;
-import net.sirplop.aetherworks.Aetherworks;
-import net.sirplop.aetherworks.network.MessageSurroundWIthParticles;
-import net.sirplop.aetherworks.network.MessageToggleItem;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.sirplop.aetherworks.network.MessageSurroundWithParticles;
 import net.sirplop.aetherworks.network.PacketHandler;
 import net.sirplop.aetherworks.util.Utils;
 
@@ -65,7 +65,11 @@ public class AWExchangeNode extends AWHarvestNode
         BlockState currentState = this.level.getBlockState(pos);
         List<ItemStack> stacks = Block.getDrops(currentState, (ServerLevel) this.level, pos, level.getBlockEntity(pos));
         BlockState toSet = ((BlockItem) is.getItem()).getBlock().defaultBlockState();
-        ForgeHooks.onBlockBreakEvent(level, ((ServerPlayer)this.harvester).gameMode.getGameModeForPlayer(), (ServerPlayer)this.harvester, pos);
+        BlockEvent.BreakEvent breakEvent = CommonHooks.fireBlockBreak(level, ((ServerPlayer)this.harvester).gameMode.getGameModeForPlayer(), (ServerPlayer)this.harvester, pos, currentState);
+        if (breakEvent.isCanceled()) {
+            this.invalid = true;
+            return;
+        }
 
         SoundType sound = currentState.getBlock().getSoundType(state, this.level, pos, this.harvester);
         this.level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS, sound.getVolume(), sound.getPitch());
@@ -80,13 +84,13 @@ public class AWExchangeNode extends AWHarvestNode
             }
         }
         if (particle != null) {
-            PacketHandler.INSTANCE.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(pos.getX(), pos.getY(), pos.getZ(),
-                    16, level.dimension())), new MessageSurroundWIthParticles(pos, 24, particle.getColor()));
+            PacketDistributor.sendToPlayersNear((ServerLevel) level, null, pos.getX(), pos.getY(), pos.getZ(),
+                    16, new MessageSurroundWithParticles(pos, 24, particle.getColor()));
         }
 
         is.shrink(1);
         if (!harvester.isCreative())
-            this.harvester.getMainHandItem().hurt(1, RandomSource.create(), (ServerPlayer) harvester);
+            this.harvester.getMainHandItem().hurtAndBreak(1, (ServerPlayer) harvester, EquipmentSlot.MAINHAND);
 
         if (empty)
         {

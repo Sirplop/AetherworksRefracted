@@ -1,9 +1,57 @@
 {
+  "block.forge_danger_loop": {
+    "sounds": [
+      "aetherworks:forge_danger_loop"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_danger_loop"
+  },
   "block.forge_groan": {
     "sounds": [
       "aetherworks:forge_groan"
     ],
     "subtitle": "subtitles.aetherworks.block.forge_groan"
+  },
+  "block.forge_heater": {
+    "sounds": [
+      "aetherworks:forge_heater"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_heater"
+  },
+  "block.forge_high_loop": {
+    "sounds": [
+      "aetherworks:forge_high_loop"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_high_loop"
+  },
+  "block.forge_low_loop": {
+    "sounds": [
+      "aetherworks:forge_low_loop"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_low_loop"
+  },
+  "block.forge_mid_loop": {
+    "sounds": [
+      "aetherworks:forge_mid_loop"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_mid_loop"
+  },
+  "block.forge_vent_loop": {
+    "sounds": [
+      "aetherworks:vent_loop"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_vent_loop"
+  },
+  "block.forge_vent_start": {
+    "sounds": [
+      "aetherworks:vent_start"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_vent_start"
+  },
+  "block.forge_vent_stop": {
+    "sounds": [
+      "aetherworks:vent_stop"
+    ],
+    "subtitle": "subtitles.aetherworks.block.forge_vent_stop"
   },
   "item.aethershield.lower": {
     "sounds": [
@@ -22,5 +70,11 @@
       "aetherworks:shield_raise_2"
     ],
     "subtitle": "subtitles.aetherworks.item.aethershield.raise"
+  },
+  "item.tool_mode_change": {
+    "sounds": [
+      "aetherworks:tool_mode_change"
+    ],
+    "subtitle": "subtitles.aetherworks.item.tool_mode_change"
   }
 }

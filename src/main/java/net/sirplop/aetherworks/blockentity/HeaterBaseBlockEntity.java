@@ -2,15 +2,16 @@ package net.sirplop.aetherworks.blockentity;
 
 import com.rekindled.embers.api.capabilities.EmbersCapabilities;
 import com.rekindled.embers.api.power.IEmberCapability;
+import com.rekindled.embers.blockentity.FluidHandlerBlockEntity;
 import com.rekindled.embers.power.DefaultEmberCapability;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
@@ -19,11 +20,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.FluidHandlerBlockEntity;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.NotNull;
 
 public class HeaterBaseBlockEntity extends FluidHandlerBlockEntity implements IForgePart {
@@ -45,6 +43,8 @@ public class HeaterBaseBlockEntity extends FluidHandlerBlockEntity implements IF
 
         this.emberCapability.setEmberCapacity(1000);
         this.emberCapability.setEmber(0);
+
+        this.tank.setCapacity(2000);
     }
 
     public final double emberPerOperation;
@@ -59,6 +59,7 @@ public class HeaterBaseBlockEntity extends FluidHandlerBlockEntity implements IF
     public final double cooldownSet;
 
     protected double cooldown;
+    public boolean active = false;
 
     protected Block currentBelowBlock;
     protected Fluid currentBelowFluid;
@@ -88,6 +89,7 @@ public class HeaterBaseBlockEntity extends FluidHandlerBlockEntity implements IF
             return;
 
         --this.cooldown;
+        boolean ran = false;
 
         if (cooldown <= 0 && level.hasNeighborSignal(getBlockPos())) {
             Block belowBlock = level.getBlockState(getBlockPos().below()).getBlock();
@@ -113,6 +115,7 @@ public class HeaterBaseBlockEntity extends FluidHandlerBlockEntity implements IF
                     this.emberCapability.removeAmount(emberPerOperation, true);
                     forge.transferHeat(heatPerOperation, instantHeat);
                     cooldown = cooldownSet;
+                    ran = true;
 
                     if (sound != null) {
                         level.playSound(null, getBlockPos(), sound, SoundSource.BLOCKS, 0.1f, 0.25f + level.random.nextFloat() * 0.5f);
@@ -125,12 +128,19 @@ public class HeaterBaseBlockEntity extends FluidHandlerBlockEntity implements IF
                 }
             }
         }
+
+        if (active != ran) {
+            active = ran;
+            if (level instanceof ServerLevel serverLevel)
+                serverLevel.getChunkSource().blockChanged(getBlockPos());
+        }
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag nbt = super.getUpdateTag();
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag nbt = super.getUpdateTag(registries);
         emberCapability.writeToNBT(nbt);
+        nbt.putBoolean("active", active);
         return nbt;
     }
     @Override
@@ -140,30 +150,15 @@ public class HeaterBaseBlockEntity extends FluidHandlerBlockEntity implements IF
     }
 
     @Override
-    public void load(CompoundTag nbt) {
-        super.load(nbt);
+    public void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
         emberCapability.deserializeNBT(nbt);
+        active = nbt.getBoolean("active");
     }
 
     @Override
-    public void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
+    public void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+        super.saveAdditional(nbt, registries);
         emberCapability.writeToNBT(nbt);
-    }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!this.remove) {
-            if (cap == EmbersCapabilities.EMBER_CAPABILITY) {
-                return emberCapability.getCapability(cap, side);
-            }
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        emberCapability.invalidate();
     }
 }

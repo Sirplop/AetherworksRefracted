@@ -7,7 +7,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraftforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.sirplop.aetherworks.Aetherworks;
 
 import java.util.concurrent.CompletableFuture;
@@ -25,5 +25,6 @@ public class AWDamageTypeTags extends TagsProvider<DamageType> {
         tag(DamageTypeTags.BYPASSES_RESISTANCE).addOptional(AWDamageTypes.MOON_EMBER_KEY.location());
         tag(DamageTypeTags.ALWAYS_MOST_SIGNIFICANT_FALL).addOptional(AWDamageTypes.MOON_EMBER_KEY.location());
         tag(DamageTypeTags.BYPASSES_INVULNERABILITY).addOptional(AWDamageTypes.MOON_EMBER_KEY.location()); //time to kill god
+        tag(DamageTypeTags.NO_KNOCKBACK).addOptional(AWDamageTypes.MOON_EMBER_KEY.location());
     }
 }

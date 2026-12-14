@@ -12,10 +12,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.datagen.AWBiomeTags;
@@ -28,7 +27,7 @@ import java.util.List;
 public class TuningCylinderAugment extends AugmentBase {
     public TuningCylinderAugment(ResourceLocation name) {
         super(name, 5.0);
-        MinecraftForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.register(this);
     }
 
     @SubscribeEvent
@@ -63,7 +62,7 @@ public class TuningCylinderAugment extends AugmentBase {
         boolean isHot = currentBiome.is(AWBiomeTags.TC_HOT_GEODES);
         boolean isCold = currentBiome.is(AWBiomeTags.TC_COLD_GEODES);
         boolean isMagic = currentBiome.is(AWBiomeTags.TC_MAGIC_GEODES);
-        boolean isDeep = AWConfig.isDeepGeodeDimension(level.dimensionTypeId()) &&
+        boolean isDeep = AWConfig.isDeepGeodeDimension(level.dimensionTypeRegistration().getKey()) &&
                 pos.getY() < AWConfig.AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DEPTH.get();
 
         ItemStack geode;

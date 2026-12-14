@@ -4,15 +4,16 @@ import com.rekindled.embers.api.capabilities.EmbersCapabilities;
 import com.rekindled.embers.api.item.IHeldEmberCell;
 import com.rekindled.embers.item.EmberStorageItem;
 import com.rekindled.embers.power.DefaultEmberItemCapability;
+import com.rekindled.embers.util.CapabilityCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import com.rekindled.embers.compat.legacy.capabilities.ICapabilityProvider;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.util.MoonlightRepair;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class AetherEmberCartridgeItem extends EmberStorageItem {
 
@@ -28,9 +29,9 @@ public class AetherEmberCartridgeItem extends EmberStorageItem {
     }
 
     public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
-        var cap = stack.getCapability(EmbersCapabilities.EMBER_CAPABILITY, null);
+        var cap = CapabilityCompat.getCapability(stack, EmbersCapabilities.EMBER_CAPABILITY);
         if (cap.isPresent())
-            MoonlightRepair.tryFillWithEmber(cap.resolve().get(), world, entity, AWConfig.MOONSNARE_STRENGTH.get());
+            MoonlightRepair.tryFillWithEmber(cap.orElseThrow(), world, entity, AWConfig.MOONSNARE_STRENGTH.get());
     }
 
     @Override

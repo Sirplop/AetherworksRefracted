@@ -1,15 +1,10 @@
 package net.sirplop.aetherworks.entity.render;
 
-import com.rekindled.embers.Embers;
-import com.rekindled.embers.entity.AncientGolemEntity;
-import com.rekindled.embers.model.AncientGolemModel;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.sirplop.aetherworks.Aetherworks;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.sirplop.aetherworks.entity.DummyArmorLoaderEntity;
 import net.sirplop.aetherworks.model.AetherCrownModel;
 import net.sirplop.aetherworks.model.DummyLoaderModel;

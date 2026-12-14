@@ -9,19 +9,20 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.sirplop.aetherworks.Aetherworks;
 
 import java.util.UUID;
 
 public class AetherPlatingAugment extends AugmentBase {
-    private static final UUID ARMOR = UUID.fromString("93f9a3fb-111d-4c63-86a7-cb12516cb562");
-    private static final UUID TOUGHNESS = UUID.fromString("91a581fe-8254-42f1-98f1-3a43344b5ee6");
+    public static final ResourceLocation ARMOR = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "aetherplate.armor");
+    public static final ResourceLocation TOUGHNESS = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "aetherplate.toughness");
 
     public AetherPlatingAugment(ResourceLocation name) {
         super(name, 0.0);
-        MinecraftForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.register(this);
     }
 
     @SubscribeEvent
@@ -44,12 +45,12 @@ public class AetherPlatingAugment extends AugmentBase {
         AttributeInstance armor = ent.getAttribute(Attributes.ARMOR);
         if (armor != null) {
             armor.removeModifier(ARMOR);
-            armor.addPermanentModifier(new AttributeModifier(ARMOR, "aetherplate.armor", currentTotal * 0.1, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            armor.addPermanentModifier(new AttributeModifier(ARMOR, currentTotal * 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
         AttributeInstance toughness = ent.getAttribute(Attributes.ARMOR_TOUGHNESS);
         if (toughness != null) {
             toughness.removeModifier(TOUGHNESS);
-            toughness.addPermanentModifier(new AttributeModifier(TOUGHNESS, "aetherplate.toughness", currentTotal * 0.1, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            toughness.addPermanentModifier(new AttributeModifier(TOUGHNESS, currentTotal * 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
     }
 }

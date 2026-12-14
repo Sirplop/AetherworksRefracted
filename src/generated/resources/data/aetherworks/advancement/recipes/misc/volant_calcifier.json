@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dawnstone": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:ingots/dawnstone"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "aetherworks:volant_calcifier"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dawnstone"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aetherworks:volant_calcifier"
+    ]
+  }
+}

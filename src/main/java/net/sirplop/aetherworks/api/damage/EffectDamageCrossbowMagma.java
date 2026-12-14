@@ -2,6 +2,8 @@ package net.sirplop.aetherworks.api.damage;
 
 import com.rekindled.embers.api.projectile.IProjectilePreset;
 import com.rekindled.embers.api.projectile.ProjectileRay;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -39,10 +41,12 @@ public class EffectDamageCrossbowMagma extends EffectDamagePotion{
         Entity projectileEntity = projectile != null ? projectile.getEntity() : null;
         if (entity == projectileEntity || entity == null)
             return;
+
+        DamageSource damageSource = this.source.apply(projectileEntity);
         boolean hurt = entity.hurt(this.source.apply(projectileEntity), damage);
 
         if (hurt) {
-            entity.setSecondsOnFire(this.fire);
+            entity.setRemainingFireTicks(this.fire);
         }
         if (hurt && entity instanceof LivingEntity livingTarget) {
             livingTarget.setLastHurtMob(shooter);
@@ -58,15 +62,16 @@ public class EffectDamageCrossbowMagma extends EffectDamagePotion{
                 }
             }
 
-            if (projectileEntity != null && !projectileEntity.level().isClientSide && shooter instanceof LivingEntity livingShooter) {
-                EnchantmentHelper.doPostHurtEffects(livingTarget, shooter);
-                EnchantmentHelper.doPostDamageEffects(livingShooter, livingTarget);
+            if (projectileEntity != null
+                    && projectileEntity.level() instanceof ServerLevel serverLevel
+                    && shooter instanceof LivingEntity) {
+                EnchantmentHelper.doPostAttackEffects(serverLevel, livingTarget, damageSource);
             }
             if (livingTarget.isAffectedByPotions()) {
                 for(MobEffectInstance mobeffectinstance : effectInstances) {
-                    MobEffect mobeffect = mobeffectinstance.getEffect();
-                    if (mobeffect.isInstantenous()) {
-                        mobeffect.applyInstantenousEffect(projectileEntity, shooter, livingTarget, mobeffectinstance.getAmplifier(), 1);
+                    Holder<MobEffect> mobeffect = mobeffectinstance.getEffect();
+                    if (mobeffect.value().isInstantenous()) {
+                        mobeffect.value().applyInstantenousEffect(projectileEntity, shooter, livingTarget, mobeffectinstance.getAmplifier(), 1);
                     } else {
                         MobEffectInstance mobeffectinstance1 = new MobEffectInstance(mobeffect, mobeffectinstance.getDuration(), mobeffectinstance.getAmplifier(), mobeffectinstance.isAmbient(), mobeffectinstance.isVisible());
                         livingTarget.addEffect(mobeffectinstance1, entity);

@@ -3,10 +3,9 @@ package net.sirplop.aetherworks.lib;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.sirplop.aetherworks.Aetherworks;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.*;
 
@@ -14,14 +13,10 @@ public class AWHarvestHelper {
 
     private static final Map<UUID, AWHarvestNode> nodes = new HashMap<UUID, AWHarvestNode>();
 
-    public static void onServerTick(TickEvent.LevelTickEvent event)
+    public static void onServerTick(LevelTickEvent.Post event)
     {
-        if (event.side.isClient())
+        if (!(event.getLevel() instanceof ServerLevel))
             return;
-        if (event.phase != TickEvent.Phase.END)
-        {
-            return;
-        }
         Stack<UUID> toRemove = new Stack<>();
         for (Map.Entry<UUID, AWHarvestNode> uuidawHarvestNodeEntry : nodes.entrySet())
         {

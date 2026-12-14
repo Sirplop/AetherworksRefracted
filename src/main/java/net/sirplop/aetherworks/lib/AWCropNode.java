@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -17,12 +18,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.IPlantable;
-import net.minecraftforge.network.PacketDistributor;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.datagen.AWBlockTags;
-import net.sirplop.aetherworks.network.MessageSyncItemEntityTag;
-import net.sirplop.aetherworks.network.PacketHandler;
 import net.sirplop.aetherworks.util.Utils;
 import org.jetbrains.annotations.Nullable;
 
@@ -97,24 +94,21 @@ public class AWCropNode extends AWHarvestNode {
                 drops.forEach(e -> {
                     if (e != null) {
                         e.addTag(Utils.SUCK_ITEM_TAG);
-                        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new MessageSyncItemEntityTag(e, Utils.SUCK_ITEM_TAG));
                     }
                 });
             }
         }
         else if (isCrop(block)) {
             //check sustaining in all directions - some crops are fun!
-            if (block instanceof IPlantable crop) {
-                for (Direction dir : Direction.values()) {
-                    BlockPos check = pos.relative(dir);
-                    BlockState checkState = level.getBlockState(check);
-                    replant = checkState.getBlock().canSustainPlant(checkState, level, check, dir.getOpposite(), crop);
-                    if (replant)
-                        break;
-                }
+            for (Direction dir : Direction.values()) {
+                BlockPos check = pos.relative(dir);
+                BlockState checkState = level.getBlockState(check);
+                replant = checkState.canSustainPlant(level, check, dir.getOpposite(), state).isTrue();
+                if (replant)
+                    break;
             }
-            if (!replant && block instanceof CocoaBlock crop)
-                replant = crop.canSurvive(state, level, pos);
+            if (!replant)
+                replant = state.canSurvive(level, pos);
 
             IntegerProperty age = getAge(state);
             if (isMature(state, age)) {
@@ -130,7 +124,7 @@ public class AWCropNode extends AWHarvestNode {
 
         if (success) {
             if (!harvester.isCreative() && level.random.nextFloat() <= damageChance)
-                harvester.getMainHandItem().hurt(1, level.random, (ServerPlayer) harvester);
+                harvester.getMainHandItem().hurtAndBreak(1, harvester, EquipmentSlot.MAINHAND);
             if (particle != null) {
                 ((ServerLevel)level).sendParticles(particle,
                         pos.getX() + 0.5f,
@@ -159,7 +153,6 @@ public class AWCropNode extends AWHarvestNode {
                 extra.forEach(e -> {
                     if (e != null) {
                         e.addTag(Utils.SUCK_ITEM_TAG);
-                        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) harvester), new MessageSyncItemEntityTag(e, Utils.SUCK_ITEM_TAG));
                     }
                 });
             }

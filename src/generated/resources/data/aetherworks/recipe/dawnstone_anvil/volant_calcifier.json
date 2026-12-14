@@ -1,0 +1,22 @@
+{
+  "type": "embers:tool_augment",
+  "augment": "aetherworks:volant_calcifier",
+  "input": {
+    "item": "aetherworks:volant_calcifier"
+  },
+  "tool": {
+    "base": [
+      {
+        "tag": "embers:augmentables/projectiles"
+      },
+      {
+        "base": {
+          "tag": "embers:augmentables/tools"
+        },
+        "augment": "embers:caster_orb",
+        "type": "embers:has_augment"
+      }
+    ],
+    "type": "embers:has_heat"
+  }
+}

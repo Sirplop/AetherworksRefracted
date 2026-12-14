@@ -1,43 +1,47 @@
 package net.sirplop.aetherworks.network;
 
 import com.rekindled.embers.particle.GlowParticleOptions;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.sirplop.aetherworks.Aetherworks;
 import org.joml.Vector3f;
 
-import java.util.function.Supplier;
+public class MessageHarvestNode implements CustomPacketPayload {
 
-public class MessageHarvestNode {
+    public static final CustomPacketPayload.Type<MessageHarvestNode> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "harvest_node"));
 
-    private int stateID;
-    private BlockPos pos;
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageHarvestNode> STREAM_CODEC =
+            StreamCodec.ofMember(MessageHarvestNode::encode, MessageHarvestNode::decode);
 
-    public BlockPos getPos() {
-        return pos;
-    }
-    public int getStateID() {
-        return stateID;
-    }
+    private final int stateID;
+    private final BlockPos pos;
 
-    public MessageHarvestNode(BlockState state, BlockPos pos)
-    {
-        this.stateID = Block.getId(state);
-        this.pos = pos;
+    public MessageHarvestNode(BlockState state, BlockPos pos) {
+        this(Block.getId(state), pos);
     }
 
-    public MessageHarvestNode(int stateID, BlockPos pos)
-    {
+    public MessageHarvestNode(int stateID, BlockPos pos) {
         this.stateID = stateID;
         this.pos = pos;
+    }
+
+    public BlockPos getPos() { return pos; }
+    public int getStateID() { return stateID; }
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static void encode(MessageHarvestNode msg, FriendlyByteBuf buf) {
@@ -48,21 +52,14 @@ public class MessageHarvestNode {
     public static MessageHarvestNode decode(FriendlyByteBuf buf) {
         return new MessageHarvestNode(buf.readInt(), buf.readBlockPos());
     }
-    public static void handle(MessageHarvestNode msg, Supplier<NetworkEvent.Context> ctx) {
-        if (ctx.get().getDirection().getReceptionSide().isClient()) {
-            ctx.get().enqueueWork(() -> spawnParticles(msg));
-        }
-        ctx.get().setPacketHandled(true);
-    }
+
     private static final GlowParticleOptions GLOW = new GlowParticleOptions(new Vector3f(0, 0.72F, 0.95F), 1.0F, 100);
 
-    @OnlyIn(Dist.CLIENT)
-    public static void spawnParticles(MessageHarvestNode msg) {
-
-        Level level = Minecraft.getInstance().level;
-        final BlockParticleOption BLOCK = new BlockParticleOption(ParticleTypes.BLOCK, Block.stateById(msg.getStateID()));
-        for (int i = 0; i < 10; ++i)
-        {
+    // Clientbound only: ctx.player() is the client player, so its level is the client level.
+    public static void handle(MessageHarvestNode msg, IPayloadContext ctx) {
+        Level level = ctx.player().level();
+        final BlockParticleOption block = new BlockParticleOption(ParticleTypes.BLOCK, Block.stateById(msg.getStateID()));
+        for (int i = 0; i < 10; ++i) {
             level.addParticle(GLOW,
                     msg.getPos().getX() + level.random.nextFloat(),
                     msg.getPos().getY() + level.random.nextFloat(),
@@ -70,7 +67,7 @@ public class MessageHarvestNode {
                     level.random.nextFloat() - level.random.nextFloat() / 10f,
                     level.random.nextFloat() - level.random.nextFloat() / 10f,
                     level.random.nextFloat() - level.random.nextFloat() / 10f);
-            level.addParticle(BLOCK,
+            level.addParticle(block,
                     msg.getPos().getX() + level.random.nextFloat(),
                     msg.getPos().getY() + level.random.nextFloat(),
                     msg.getPos().getZ() + level.random.nextFloat(),

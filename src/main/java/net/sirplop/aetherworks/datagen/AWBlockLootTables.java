@@ -1,5 +1,7 @@
 package net.sirplop.aetherworks.datagen;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -10,7 +12,6 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-import net.minecraftforge.registries.ForgeRegistries;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.Aetherworks;
 
@@ -21,15 +22,15 @@ import java.util.stream.Collectors;
 
 public class AWBlockLootTables extends BlockLootSubProvider {
 
-    public AWBlockLootTables() {
-        super(Set.of(), FeatureFlags.VANILLA_SET);
+    public AWBlockLootTables(HolderLookup.Provider registries) {
+        super(Set.of(), FeatureFlags.VANILLA_SET, registries);
     }
 
     @Nonnull
     @Override
     protected Iterable<Block> getKnownBlocks() {
-        return ForgeRegistries.BLOCKS.getValues().stream()
-                .filter((block) -> Aetherworks.MODID.equals(Objects.requireNonNull(ForgeRegistries.BLOCKS.getKey(block)).getNamespace()))
+        return BuiltInRegistries.BLOCK.stream()
+                .filter((block) -> Aetherworks.MODID.equals(Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(block)).getNamespace()))
                 .collect(Collectors.toList());
     }
 
@@ -74,7 +75,7 @@ public class AWBlockLootTables extends BlockLootSubProvider {
         return createSilkTouchDispatchTable(pBlock, this.applyExplosionDecay(pBlock,
                 LootItem.lootTableItem(item)
                         .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F)))
-                        .apply(ApplyBonusCount.addOreBonusCount(Enchantments.BLOCK_FORTUNE))));
+                        .apply(ApplyBonusCount.addOreBonusCount(registries.holderOrThrow(Enchantments.FORTUNE)))));
     }
 
     protected  LootTable.Builder createStoneDrops(Block block, ItemLike item) {

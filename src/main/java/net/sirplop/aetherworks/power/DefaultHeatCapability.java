@@ -1,29 +1,14 @@
 package net.sirplop.aetherworks.power;
 
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.LazyOptional;
-import net.sirplop.aetherworks.capabilities.AWCapabilities;
 import net.sirplop.aetherworks.api.capabilities.IHeatCapability;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 public class DefaultHeatCapability implements IHeatCapability {
 
     private double heat = 0;
     private double capacity = 0;
 
-    private final LazyOptional<IHeatCapability> holder;
-
-    public DefaultHeatCapability() {
-        holder = LazyOptional.of(() -> this);
-    }
-
-    public DefaultHeatCapability(IHeatCapability capability) {
-        holder = LazyOptional.of(() -> capability);
-    }
-
+    public DefaultHeatCapability() { }
 
     @Override
     public double getHeat() {
@@ -75,7 +60,6 @@ public class DefaultHeatCapability implements IHeatCapability {
         nbt.putDouble(HEAT_CAPACITY, capacity);
     }
 
-    @Override
     public CompoundTag serializeNBT() {
         CompoundTag nbt = new CompoundTag();
         writeToNBT(nbt);
@@ -93,19 +77,5 @@ public class DefaultHeatCapability implements IHeatCapability {
     }
 
     @Override
-    public void onContentsChanged() {
-
-    }
-
-    @Override
-    public void invalidate() {
-        holder.invalidate();
-    }
-
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == AWCapabilities.HEAT_CAPABILITY)
-            return AWCapabilities.HEAT_CAPABILITY.orEmpty(cap, holder);
-        return LazyOptional.empty();
-    }
+    public void onContentsChanged() { }
 }

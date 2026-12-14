@@ -13,11 +13,11 @@ import java.util.LinkedList;
 public class ResearchShowImage extends ResearchBase {
     LinkedList<DisplayImage> displayImages = new LinkedList<DisplayImage>();
 
-    public ResearchShowImage(String location, ItemStack icon, double x, double y) {
+    public ResearchShowImage(ResourceLocation location, ItemStack icon, double x, double y) {
         super(location, icon, x, y);
     }
 
-    public ResearchShowImage(String location, ItemStack icon, Vec2i pos) {
+    public ResearchShowImage(ResourceLocation location, ItemStack icon, Vec2i pos) {
         this(location, icon, pos.x, pos.y);
     }
 

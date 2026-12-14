@@ -17,8 +17,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.api.block.HorizontalWaterloggableEntityBlock;
 import net.sirplop.aetherworks.blockentity.AetheriumAnvilBlockEntity;
@@ -32,7 +32,7 @@ public class RenderAetherAnvil implements BlockEntityRenderer<AetheriumAnvilBloc
         this.itemRenderer = pContext.getItemRenderer();
     }
 
-    public static final ResourceLocation LOCATION_MARK = new ResourceLocation(Aetherworks.MODID, "textures/gui/forge_marker.png");
+    public static final ResourceLocation LOCATION_MARK = ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "textures/gui/forge_marker.png");
     public static final float[] colorOK = new float[] { 46 / 255f, 1f, 71f / 255f, 1f };
     public static final float[] colorWait = new float[] { 1f, 245f / 255f, 46f / 255f, 1f };
     public static final float[] colorNoEmber = new float[] { 1f, 80f / 255f, 46f / 255f, 1f };
@@ -83,10 +83,10 @@ public class RenderAetherAnvil implements BlockEntityRenderer<AetheriumAnvilBloc
             RenderSystem.enableDepthTest();
 
             Matrix4f matrix4f = poseStack.last().pose();
-            overlayBuffer.vertex(matrix4f, -0.5f, -0.5f, 0).color(c[0], c[1], c[2], c[3]).uv(0, 0).uv2(LIGHTMAP[0], LIGHTMAP[1]).endVertex();
-            overlayBuffer.vertex(matrix4f, -0.5f, 0.5f, 0).color(c[0], c[1], c[2], c[3]).uv(0, 1).uv2(LIGHTMAP[0], LIGHTMAP[1]).endVertex();
-            overlayBuffer.vertex(matrix4f,  0.5f, 0.5f, 0).color(c[0], c[1], c[2], c[3]).uv(1, 1).uv2(LIGHTMAP[0], LIGHTMAP[1]).endVertex();
-            overlayBuffer.vertex(matrix4f, 0.5f, -0.5f, 0).color(c[0], c[1], c[2], c[3]).uv(1, 0).uv2(LIGHTMAP[0], LIGHTMAP[1]).endVertex();
+            overlayBuffer.addVertex(matrix4f, -0.5f, -0.5f, 0).setColor(c[0], c[1], c[2], c[3]).setUv(0, 0).setUv2(LIGHTMAP[0], LIGHTMAP[1]);
+            overlayBuffer.addVertex(matrix4f, -0.5f, 0.5f, 0).setColor(c[0], c[1], c[2], c[3]).setUv(0, 1).setUv2(LIGHTMAP[0], LIGHTMAP[1]);
+            overlayBuffer.addVertex(matrix4f,  0.5f, 0.5f, 0).setColor(c[0], c[1], c[2], c[3]).setUv(1, 1).setUv2(LIGHTMAP[0], LIGHTMAP[1]);
+            overlayBuffer.addVertex(matrix4f, 0.5f, -0.5f, 0).setColor(c[0], c[1], c[2], c[3]).setUv(1, 0).setUv2(LIGHTMAP[0], LIGHTMAP[1]);
             poseStack.popPose();
         }
     }

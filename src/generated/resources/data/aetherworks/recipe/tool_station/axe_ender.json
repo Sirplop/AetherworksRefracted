@@ -1,0 +1,22 @@
+{
+  "type": "aetherworks:tool_station",
+  "inputs": [
+    [],
+    {
+      "item": "aetherworks:axe_head_ender"
+    },
+    {
+      "item": "aetherworks:aether_pearl"
+    },
+    {
+      "item": "aetherworks:tool_rod_infused"
+    },
+    []
+  ],
+  "output": {
+    "count": 1,
+    "item": "aetherworks:axe_ender"
+  },
+  "temperature": 2800,
+  "temperature_rate": 10
+}

@@ -5,9 +5,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.*;
+import com.rekindled.embers.recipe.RecipeSerialization;
 import com.rekindled.embers.util.Misc;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -16,19 +20,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.items.wrapper.RecipeWrapper;
+import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
 import net.sirplop.aetherworks.util.WeightedList;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
 public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
     public static final Serializer SERIALIZER = new Serializer();
-
-    public final ResourceLocation id;
 
     public final Ingredient input;
     public final int temperatureMin;
@@ -39,9 +39,8 @@ public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
 
     public final WeightedList<Either<ItemStack, TagKey<Item>>> output;
 
-    public AetheriumAnvilRecipe(ResourceLocation id, Ingredient input, int temperatureMin, int temperatureMax,
+    public AetheriumAnvilRecipe(Ingredient input, int temperatureMin, int temperatureMax,
                                 int difficulty, int emberPerHit, int numberOfHits, WeightedList<Either<ItemStack, TagKey<Item>>> list) {
-        this.id = id;
         this.input = input;
         this.output = list;
 
@@ -58,6 +57,9 @@ public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
     }
 
     @Override
+    public ItemStack getResultItem(HolderLookup.Provider registries) {
+        return getResultItem();
+    }
     public ItemStack getResultItem() {
         var result = output.choose();
         if (result.left().isPresent())
@@ -110,7 +112,7 @@ public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
 
     @Override
     public boolean matches(AetheriumAnvilContext context, Level level) {
-        for (int i = 0; i < context.getContainerSize(); i++) {
+        for (int i = 0; i < context.size(); i++) {
             if (input.test(context.getItem(i))) {
                 if (context.temperature >= this.temperatureMin &&
                     context.temperature <= this.temperatureMax) {
@@ -122,19 +124,14 @@ public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
     }
 
     @Override
-    public ItemStack assemble(AetheriumAnvilContext context, RegistryAccess registryAccess) {
-        for (int i = 0; i < context.getContainerSize(); i++) {
+    public ItemStack assemble(AetheriumAnvilContext context, HolderLookup.Provider registryAccess) {
+        for (int i = 0; i < context.size(); i++) {
             if (input.test(context.getItem(i))) {
-                context.removeItem(i, 1);
+                context.getItem(i).shrink(1);
                 break;
             }
         }
         return this.getOutput(context);
-    }
-
-    @Override
-    public ResourceLocation getId() {
-        return id;
     }
 
     @Override
@@ -143,38 +140,80 @@ public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
     }
     public static class Serializer implements RecipeSerializer<AetheriumAnvilRecipe> {
 
-        @Override
-        public AetheriumAnvilRecipe fromJson(ResourceLocation recipeId, JsonObject json) {
-            Ingredient input = Ingredient.EMPTY;
-            if (json.has("input"))
-                input = Ingredient.fromJson(json.get("input"));
+        private static final MapCodec<AetheriumAnvilRecipe> CODEC =
+                MapCodec.assumeMapUnsafe(Codec.PASSTHROUGH.comapFlatMap(
+                        Serializer::fromDynamic, Serializer::toDynamic));
+
+        private static final StreamCodec<RegistryFriendlyByteBuf, AetheriumAnvilRecipe> STREAM_CODEC =
+                StreamCodec.of(Serializer::toNetwork, Serializer::fromNetwork);
+
+        @Override public MapCodec<AetheriumAnvilRecipe> codec() { return CODEC; }
+        @Override public StreamCodec<RegistryFriendlyByteBuf, AetheriumAnvilRecipe> streamCodec() { return STREAM_CODEC; }
+
+        private static DataResult<AetheriumAnvilRecipe> fromDynamic(Dynamic<?> dynamic) {
+            JsonElement element = dynamic.convert(JsonOps.INSTANCE).getValue();
+            return element.isJsonObject()
+                    ? DataResult.success(fromJson(element.getAsJsonObject()))
+                    : DataResult.error(() -> "Expected a recipe object");
+        }
+
+        private static Dynamic<?> toDynamic(AetheriumAnvilRecipe recipe) {
+            return new Dynamic<>(JsonOps.INSTANCE, toJson(recipe));
+        }
+
+        private static AetheriumAnvilRecipe fromJson(JsonObject json) {
+            Ingredient input = json.has("input")
+                    ? RecipeSerialization.readIngredient(json.get("input"))
+                    : Ingredient.EMPTY;
 
             int temperatureMin = json.get("temperatureMin").getAsInt();
             int temperatureMax = json.get("temperatureMax").getAsInt();
             int difficulty = json.get("difficulty").getAsInt();
             int emberPerHit = json.get("emberPerHit").getAsInt();
-            int numberOfHits =  json.get("numberOfHits").getAsInt();
+            int numberOfHits = json.get("numberOfHits").getAsInt();
 
             WeightedList<Either<ItemStack, TagKey<Item>>> result = new WeightedList<>();
-            JsonArray outputJson = GsonHelper.getAsJsonArray(json, "result");
-            for (JsonElement element : outputJson) {
+            for (JsonElement element : GsonHelper.getAsJsonArray(json, "result")) {
                 JsonObject stackObj = element.getAsJsonObject();
-                if (stackObj.has("tag")) {
-                    TagKey<Item> output = ItemTags.create(new ResourceLocation(GsonHelper.getAsString(stackObj, "tag")));
-                    double chance = stackObj.getAsJsonPrimitive("chance").getAsDouble();
-                    result.add(Either.right(output), chance);
-                } else {
-                    ItemStack output = ShapedRecipe.itemStackFromJson(stackObj.getAsJsonObject());
-                    double chance = stackObj.getAsJsonPrimitive("chance").getAsDouble();
-                    result.add(Either.left(output), chance);
-                }
+                double chance = stackObj.getAsJsonPrimitive("chance").getAsDouble();
+                if (stackObj.has("tag"))
+                    result.add(Either.right(ItemTags.create(
+                            ResourceLocation.parse(GsonHelper.getAsString(stackObj, "tag")))), chance);
+                else
+                    result.add(Either.left(RecipeSerialization.readItem(stackObj.get("item"))), chance);
             }
-            return new AetheriumAnvilRecipe(recipeId, input, temperatureMin, temperatureMax, difficulty, emberPerHit, numberOfHits, result);
+            return new AetheriumAnvilRecipe(input, temperatureMin, temperatureMax,
+                    difficulty, emberPerHit, numberOfHits, result);
         }
 
-        @Override
-        public @Nullable AetheriumAnvilRecipe fromNetwork(ResourceLocation recipeId, FriendlyByteBuf buffer) {
-            Ingredient input = Ingredient.fromNetwork(buffer);
+        private static JsonObject toJson(AetheriumAnvilRecipe recipe) {
+            JsonObject json = new JsonObject();
+
+            JsonArray outputJson = new JsonArray();
+            for (Pair<Either<ItemStack, TagKey<Item>>, Double> pair : recipe.output.internalList) {
+                JsonObject entry = new JsonObject();
+                if (pair.getFirst().right().isPresent())
+                    entry.addProperty("tag", pair.getFirst().right().get().location().toString());
+                else
+                    entry.add("item", RecipeSerialization.saveItem(pair.getFirst().left().get()));
+                entry.addProperty("chance", pair.getSecond());
+                outputJson.add(entry);
+            }
+            json.add("result", outputJson);
+
+            if (!recipe.input.isEmpty())
+                json.add("input", RecipeSerialization.saveIngredient(recipe.input));
+
+            json.addProperty("temperatureMin", recipe.temperatureMin);
+            json.addProperty("temperatureMax", recipe.temperatureMax);
+            json.addProperty("difficulty", recipe.difficulty);
+            json.addProperty("emberPerHit", recipe.emberPerHit);
+            json.addProperty("numberOfHits", recipe.numberOfHits);
+            return json;
+        }
+
+        private static AetheriumAnvilRecipe fromNetwork(FriendlyByteBuf buffer) {
+            Ingredient input = RecipeSerialization.readIngredient(buffer);
             int temperatureMin = buffer.readInt();
             int temperatureMax = buffer.readInt();
             int difficulty = buffer.readInt();
@@ -184,20 +223,17 @@ public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
             int size = buffer.readInt();
             WeightedList<Either<ItemStack, TagKey<Item>>> result = new WeightedList<>();
             for (int i = 0; i < size; i++) {
-                if (buffer.readBoolean()) {
-                    TagKey<Item> output = ItemTags.create(buffer.readResourceLocation());
-                    result.add(Either.right(output), buffer.readDouble());
-                } else {
-                    ItemStack output = buffer.readItem();
-                    result.add(Either.left(output), buffer.readDouble());
-                }
+                if (buffer.readBoolean())
+                    result.add(Either.right(ItemTags.create(buffer.readResourceLocation())), buffer.readDouble());
+                else
+                    result.add(Either.left(RecipeSerialization.readItem(buffer)), buffer.readDouble());
             }
-            return new AetheriumAnvilRecipe(recipeId, input, temperatureMin, temperatureMax, difficulty, emberPerHit, numberOfHits, result);
+            return new AetheriumAnvilRecipe(input, temperatureMin, temperatureMax,
+                    difficulty, emberPerHit, numberOfHits, result);
         }
 
-        @Override
-        public void toNetwork(FriendlyByteBuf buffer, AetheriumAnvilRecipe recipe) {
-            recipe.input.toNetwork(buffer);
+        private static void toNetwork(FriendlyByteBuf buffer, AetheriumAnvilRecipe recipe) {
+            RecipeSerialization.writeIngredient(buffer, recipe.input);
             buffer.writeInt(recipe.temperatureMin);
             buffer.writeInt(recipe.temperatureMax);
             buffer.writeInt(recipe.difficulty);
@@ -209,12 +245,11 @@ public class AetheriumAnvilRecipe implements IAetheriumAnvilRecipe {
                 if (stack.getFirst().right().isPresent()) {
                     buffer.writeBoolean(true);
                     buffer.writeResourceLocation(stack.getFirst().right().get().location());
-                    buffer.writeDouble(stack.getSecond());
                 } else {
                     buffer.writeBoolean(false);
-                    buffer.writeItemStack(stack.getFirst().left().get(), false);
-                    buffer.writeDouble(stack.getSecond());
+                    RecipeSerialization.writeItem(buffer, stack.getFirst().left().get());
                 }
+                buffer.writeDouble(stack.getSecond());
             }
         }
     }

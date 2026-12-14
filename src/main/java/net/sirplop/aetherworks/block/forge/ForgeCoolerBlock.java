@@ -1,5 +1,6 @@
 package net.sirplop.aetherworks.block.forge;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -20,6 +21,13 @@ import org.jetbrains.annotations.Nullable;
 public class ForgeCoolerBlock extends HorizontalWaterloggableEntityBlock {
 
     public ForgeCoolerBlock(Properties pProperties) { super(pProperties); }
+
+    public static final MapCodec<ForgeCoolerBlock> CODEC = simpleCodec(ForgeCoolerBlock::new);
+
+    @Override
+    protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
 
     protected static final VoxelShape NORTH_AABB = Shapes.or(
             Block.box(1,0,1,15,3,15), //base

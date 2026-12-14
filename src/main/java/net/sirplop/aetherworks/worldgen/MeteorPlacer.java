@@ -6,46 +6,49 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import net.minecraft.world.level.material.Fluids;
 import net.sirplop.aetherworks.AWRegistry;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MeteorPlacer {
-    public static Map<ChunkPos, Integer> map = new HashMap<>();
-
+    public static ConcurrentHashMap<ChunkPos, Integer> map = new ConcurrentHashMap<>();
 
     public static void place(LevelAccessor level, PlacedMeteorSettings settings, BoundingBox boundingBox,
                              RandomSource random) {
         var placer = new MeteorPlacer(level, settings, boundingBox, random);
 
+        meteor_count = 0;
         int moveX = random.nextInt(3);
         moveX = (moveX == 2 ? -1 : moveX);
-        int moveZ = random.nextInt(3);
+        int moveZ = random.nextInt(3); //select random move direction
         moveZ = (moveZ == 2 ? -1 : moveZ);
         int moveY = -random.nextInt(2);
 
-        int xStep = random.nextInt(2) + 1;
+        int xStep = random.nextInt(4) + 1;
         int yStep = random.nextInt(2) + 1;
-        int zStep = random.nextInt(2) + 1;
+        int zStep = random.nextInt(4) + 1;
 
         BlockPos betweenTarget = placer.pos.offset((int)Math.floor(moveX * xStep * 0.5),
                 (int)Math.floor(moveY * yStep * 0.5), (int)Math.floor(moveZ * zStep * 0.5));
         BlockPos target = placer.pos.offset(moveX * xStep, moveY * yStep, moveZ * zStep);
 
         //if (!placer.isLandVerySloped() || placer.liquidCrater) //always make a crater if there's water, 'cuz we need to fill it in.
-            placer.placeCrater();
-
+        placer.placeCrater();
+        meteor_count = 1;
         placer.placeMeteor(placer.pos);
-        if (target != betweenTarget && betweenTarget != placer.pos)
-            placer.placeMeteor(betweenTarget);
-        if (target != placer.pos)
-            placer.placeMeteor(target);
+        meteor_count = 2;
+        placer.placeMeteor(betweenTarget);
+        meteor_count = 3;
+        placer.placeMeteor(target);
     }
 
     private final BlockState aetherium;
@@ -60,13 +63,12 @@ public class MeteorPlacer {
     private boolean liquidCrater;
     private final BoundingBox boundingBox;
     private final LevelAccessor level;
-    private final RandomSource random;
+    private final SimplexNoise noise;
 
     private MeteorPlacer(LevelAccessor level, PlacedMeteorSettings settings, BoundingBox boundingBox,
                             RandomSource random) {
         this.boundingBox = boundingBox;
         this.level = level;
-        this.random = random;
         this.pos = settings.getPos();
         this.x = settings.getPos().getX();
         this.y = settings.getPos().getY();
@@ -75,11 +77,14 @@ public class MeteorPlacer {
         this.meteoriteSizeY = settings.getSizeY();
         this.meteoriteSizeZ = settings.getSizeZ();
         this.liquidCrater = settings.getLiquidCrater();
+        this.noise = new SimplexNoise(random);
 
 
         this.aetherium = AWRegistry.AETHERIUM_ORE.get().defaultBlockState();
         this.suevite = AWRegistry.SUEVITE.get().defaultBlockState();
     }
+
+    public static int meteor_count = 0;
 
     private boolean isLandVerySloped() {
         StatsAccumulator stats = new StatsAccumulator();
@@ -98,7 +103,6 @@ public class MeteorPlacer {
         final int maxY = Math.min(y + 50, level.getMaxBuildHeight());
         final int craterAdjust = 5;
         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
-
         List<BlockPos> touchedPos = new ArrayList<>();
         double meteorSize = (meteoriteSizeX + meteoriteSizeY + meteoriteSizeZ) / 3;
         int end = y + (int)Math.ceil(meteoriteSizeY);
@@ -126,7 +130,7 @@ public class MeteorPlacer {
                             continue;
 
                         if (belowSeaLevel)
-                            touchedPos.add(blockPos);
+                            touchedPos.add(blockPos.immutable());
                         if (origState.getFluidState().is(Fluids.WATER) && origState.getFluidState().isSource())
                             liquidCrater = true; //if it TOUCHES water, then this is FULL OF WATER.
 
@@ -180,7 +184,7 @@ public class MeteorPlacer {
         double sizeZ = (meteoriteSizeZ * meteoriteSizeZ) * 0.5;
 
         final double size = Math.max(sizeX, Math.max(sizeY, sizeZ));
-        final double sizeInternal = size / 10;
+        final double sizeInternal = size / 5;
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -188,23 +192,20 @@ public class MeteorPlacer {
             pos.setX(i);
             for (int k = zStart; k <= zEnd; k++) {
                 pos.setZ(k);
-                ChunkPos chunk = new ChunkPos(i >> 4, k >> 4);
                 for (int j = yStart; j < yEnd; j++) {
                     pos.setY(j);
+                    if (!boundingBox.isInside(i, j, k))
+                        continue;
 
                     var dx = i - x;
                     var dy = j - y;
                     var dz = k - z;
                     double check = dx * dx + dy * dy * (j < y ? 1.6 : 0.4) + dz * dz;
-                    if (check < size) {
-                        if (check < sizeInternal) {
-                            if (put(level, pos, aetherium)) {
-                                if (map.containsKey(chunk))
-                                    map.put(chunk, map.get(chunk) + 1);
-                                else
-                                    map.put(chunk, 1);
-                            }
-                        }
+                    //noise-jittered edge
+                    double jitter = 0.7 + noise.getValue(i * 0.45, j * 0.45, k * 0.45) * 0.45;
+                    if (check < size * jitter) {
+                        if (check < sizeInternal * jitter)
+                            put(level, pos, aetherium);
                         else
                             put(level, pos, suevite);
                     }
@@ -215,11 +216,23 @@ public class MeteorPlacer {
     public boolean put(LevelAccessor level, BlockPos pos, BlockState blk) {
         final BlockState original = level.getBlockState(pos);
 
-        if (original.getBlock() == Blocks.BEDROCK || original.getBlock() == aetherium.getBlock() || original == blk) {
+        if (original.getBlock() == Blocks.BEDROCK || original.getBlock() == aetherium.getBlock() || original.getBlock() == blk.getBlock()) {
             return false;
         }
 
-        level.setBlock(pos, blk, Block.UPDATE_ALL);
-        return true;
+        ChunkPos chunk = null;
+        if (blk.getBlock() == aetherium.getBlock()) {
+            //merge before setBlock so onPlace callbacks fired inline by the write
+            chunk = new ChunkPos(pos);
+            map.merge(chunk, 1, Integer::sum);
+        }
+        if (level.setBlock(pos, blk, Block.UPDATE_ALL))
+            return true;
+
+        if (chunk != null) {
+            map.merge(chunk, -1, Integer::sum);
+            map.remove(chunk, 0);
+        }
+        return false;
     }
 }

@@ -3,5 +3,5 @@
   "cover_is_mask": false,
   "flip_gas": true,
   "fluid": "aetherworks:alchemic_precursor",
-  "loader": "forge:fluid_container"
+  "loader": "neoforge:fluid_container"
 }

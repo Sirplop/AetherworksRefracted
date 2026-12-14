@@ -6,21 +6,43 @@ import com.rekindled.embers.particle.GlowParticleOptions;
 import com.rekindled.embers.util.Misc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.sirplop.aetherworks.Aetherworks;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.function.Supplier;
 
-public class MessageShieldParticle {
-    private final Vector3f point;
-    private final float rotX;
-    private final float rotY;
-    private final byte numberOfParticles;
-    private final int packedColor;
+public class MessageShieldParticle implements CustomPacketPayload {
+    public final Vector3f point;
+    public final float rotX;
+    public final float rotY;
+    public final byte numberOfParticles;
+    public final int packedColor;
+
+    public static final CustomPacketPayload.Type<MessageShieldParticle> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "shield_particle"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageShieldParticle> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VECTOR3F, msg -> msg.point,
+            ByteBufCodecs.FLOAT, msg -> msg.rotX,
+            ByteBufCodecs.FLOAT, msg -> msg.rotY,
+            ByteBufCodecs.BYTE, msg -> msg.numberOfParticles,
+            ByteBufCodecs.INT, msg -> msg.packedColor,
+            MessageShieldParticle::new);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
 
     public MessageShieldParticle(Vector3f point, float rotX, float rotY, byte numberOfParticles, int packedColor) {
         this.numberOfParticles = numberOfParticles;
@@ -30,29 +52,9 @@ public class MessageShieldParticle {
         this.rotY = rotY;
     }
 
-    public static void encode(MessageShieldParticle msg, FriendlyByteBuf buf) {
-        buf.writeVector3f(msg.point);
-        buf.writeFloat(msg.rotX);
-        buf.writeFloat(msg.rotY);
-        buf.writeByte(msg.numberOfParticles);
-        buf.writeInt(msg.packedColor);
-    }
-
-    public static MessageShieldParticle decode(FriendlyByteBuf buf) {
-        return new MessageShieldParticle(buf.readVector3f(), buf.readFloat(), buf.readFloat(), buf.readByte(), buf.readInt());
-    }
-    public static void handle(MessageShieldParticle msg, Supplier<NetworkEvent.Context> ctx) {
-        if (ctx.get().getDirection().getReceptionSide().isClient()) {
-            ctx.get().enqueueWork(() -> spawnParticles(msg));
-        }
-        ctx.get().setPacketHandled(true);
-    }
-
     @OnlyIn(Dist.CLIENT)
-    public static void spawnParticles(MessageShieldParticle msg) {
-        Level level = Minecraft.getInstance().level;
-        assert level != null;
-
+    public static void handle(MessageShieldParticle msg, IPayloadContext ctx) {
+        Level level = ctx.player().level();
 
         PoseStack poseStack = new PoseStack();
         poseStack.translate(msg.point.x, msg.point.y, msg.point.z);

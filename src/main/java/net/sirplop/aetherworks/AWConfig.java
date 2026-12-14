@@ -1,59 +1,49 @@
 package net.sirplop.aetherworks;
 
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.common.ForgeConfigSpec.ConfigValue;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.data.ForgeBiomeTagsProvider;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryManager;
-import net.minecraftforge.registries.tags.ITag;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.*;
+import java.util.stream.Stream;
 
 public class AWConfig {
 
-    public static ConfigValue<Integer> MOONSNARE_STRENGTH;
-    public static ConfigValue<Integer> AETHERIC_STRENGTH;
-    public static ConfigValue<Double> MOONGAZE_STRENGTH;
-    private static ConfigValue<List<? extends String>> SAME_BLOCKS;
-    public static ConfigValue<List<? extends String>> MOONLIT_DIMENSIONS;
-    public static ConfigValue<Double> TOOL_EMBER_USE;
-    public static ConfigValue<Integer> AETHER_PICKAXE_RANGE;
-    public static ConfigValue<Integer> EMBER_PICKAXE_RANGE;
-    public static ConfigValue<Integer> ENDER_AXE_RANGE;
-    public static ConfigValue<Integer> SKULK_AXE_MINE_RANGE;
-    public static ConfigValue<Integer> SKULK_AXE_GROW_RANGE;
-    public static ConfigValue<Integer> SLIME_SHOVEL_RANGE;
-    public static ConfigValue<Integer> PRISMARINE_SHOVEL_CAPACITY;
-    public static ConfigValue<Integer> AMETHYST_HOE_TILL_RANGE;
-    public static ConfigValue<Integer> AMETHYST_HOE_HARVEST_RANGE;
-    public static ConfigValue<Double> CROSSBOW_EMBER_USE;
-    public static ConfigValue<Integer> CROSSBOW_MAGMA_CHAIN_LIMIT;
-    public static ConfigValue<Double> CROSSBOW_MAGMA_CHAIN_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> MOONSNARE_STRENGTH;
+    public static ModConfigSpec.ConfigValue<Integer> AETHERIC_STRENGTH;
+    public static ModConfigSpec.ConfigValue<Double> MOONGAZE_STRENGTH;
+    private static ModConfigSpec.ConfigValue<List<? extends String>> SAME_BLOCKS;
+    public static ModConfigSpec.ConfigValue<List<? extends String>> MOONLIT_DIMENSIONS;
+    public static ModConfigSpec.ConfigValue<Double> TOOL_EMBER_USE;
+    public static ModConfigSpec.ConfigValue<Integer> AETHER_PICKAXE_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> EMBER_PICKAXE_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> ENDER_AXE_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> SKULK_AXE_MINE_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> SKULK_AXE_GROW_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> SLIME_SHOVEL_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> PRISMARINE_SHOVEL_CAPACITY;
+    public static ModConfigSpec.ConfigValue<Integer> AMETHYST_HOE_TILL_RANGE;
+    public static ModConfigSpec.ConfigValue<Integer> AMETHYST_HOE_HARVEST_RANGE;
+    public static ModConfigSpec.ConfigValue<Double> CROSSBOW_EMBER_USE;
+    public static ModConfigSpec.ConfigValue<Integer> CROSSBOW_MAGMA_CHAIN_LIMIT;
+    public static ModConfigSpec.ConfigValue<Double> CROSSBOW_MAGMA_CHAIN_RANGE;
 
-    public static ConfigValue<Integer> FORGE_TOOL_STATION_MAX_HITS;
+    public static ModConfigSpec.ConfigValue<Integer> FORGE_TOOL_STATION_MAX_HITS;
 
-    public static ConfigValue<Integer> AUGMENT_TUNING_CYLINDER_CHANCE;
-    public static ConfigValue<Integer> AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DEPTH;
-    private static ConfigValue<List<? extends String>> AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DIMENSIONS;
-    public static ConfigValue<Double> AETHER_CROWN_EFFECT_RADIUS;
-    private static ConfigValue<List<? extends  String>> POTION_GEM_BANNED;
+    public static ModConfigSpec.ConfigValue<Integer> AUGMENT_TUNING_CYLINDER_CHANCE;
+    public static ModConfigSpec.ConfigValue<Integer> AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DEPTH;
+    private static ModConfigSpec.ConfigValue<List<? extends String>> AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DIMENSIONS;
+    public static ModConfigSpec.ConfigValue<Double> AETHER_CROWN_EFFECT_RADIUS;
+    private static ModConfigSpec.ConfigValue<List<? extends  String>> POTION_GEM_BANNED;
     private static Dictionary<Block, Set<Block>> SAME_BLOCK_SET = null;
 
     private static Set<ResourceKey<DimensionType> > DEEP_GEODE_DIMENSIONS_SET;
@@ -63,7 +53,7 @@ public class AWConfig {
         if (MOONLIT_DIMENSIONS_SET == null) {
             MOONLIT_DIMENSIONS_SET = new HashSet<>();
             for (String key : AWConfig.MOONLIT_DIMENSIONS.get()) {
-                ResourceLocation location = new ResourceLocation(key);
+                ResourceLocation location = ResourceLocation.parse(key);
                 ResourceKey<DimensionType>  dim = ResourceKey.create(Registries.DIMENSION_TYPE, location);
                 MOONLIT_DIMENSIONS_SET.add(dim);
             }
@@ -74,7 +64,7 @@ public class AWConfig {
         if (DEEP_GEODE_DIMENSIONS_SET == null) {
             DEEP_GEODE_DIMENSIONS_SET = new HashSet<>();
             for (String key : AWConfig.AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DIMENSIONS.get()) {
-                ResourceLocation location = new ResourceLocation(key);
+                ResourceLocation location = ResourceLocation.parse(key);
                 ResourceKey<DimensionType>  dim = ResourceKey.create(Registries.DIMENSION_TYPE, location);
                 DEEP_GEODE_DIMENSIONS_SET.add(dim);
             }
@@ -82,22 +72,23 @@ public class AWConfig {
         return DEEP_GEODE_DIMENSIONS_SET.contains(type);
     }
 
-    public static Set<Block> mixedListToBlocks(ConfigValue<List<? extends String>> list) {
+    public static Set<Block> mixedListToBlocks(ModConfigSpec.ConfigValue<List<? extends String>> list) {
         Set<Block> ret = new HashSet<>();
 
         for (String val : list.get()) {
             if (val.charAt(0) == '#') { //it's a tag, get it!
-                ResourceLocation location = new ResourceLocation(val.substring(1));
-                ITag<Block> tag = getBlockTagFrom(location);
+                ResourceLocation location = ResourceLocation.parse(val.substring(1));
+                HolderSet.Named<Block> tag = getBlockTagFrom(location);
                 if (tag != null) {
-                    for (Block block : tag) {
-                        ret.add(block);
-                    }
+                    Stream<Holder<Block>> stream = tag.stream().unordered();
+                    stream.forEach((Holder<Block> b) -> {
+                        ret.add(b.value());
+                    });
                 }
             } else {
-                ResourceLocation location = new ResourceLocation(val);
-                if (ForgeRegistries.BLOCKS.containsKey(location)) {
-                    ret.add(ForgeRegistries.BLOCKS.getValue(location));
+                ResourceLocation location = ResourceLocation.parse(val);
+                if (BuiltInRegistries.BLOCK.containsKey(location)) {
+                    ret.add(BuiltInRegistries.BLOCK.get(location));
                 }
             }
         }
@@ -108,11 +99,11 @@ public class AWConfig {
         Map<MobEffect, MobEffect> ret = new HashMap<>();
         for (String val : POTION_GEM_BANNED.get()) {
             String[] split = val.split("\\|");
-            ResourceLocation left = new ResourceLocation(split[0]);
-            ResourceLocation right = new ResourceLocation(split[1]);
-            if (ForgeRegistries.MOB_EFFECTS.containsKey(left)) {
-                if (ForgeRegistries.MOB_EFFECTS.containsKey(right)) {
-                    ret.put(ForgeRegistries.MOB_EFFECTS.getValue(left), ForgeRegistries.MOB_EFFECTS.getValue(right));
+            ResourceLocation left = ResourceLocation.parse(split[0]);
+            ResourceLocation right = ResourceLocation.parse(split[1]);
+            if (BuiltInRegistries.MOB_EFFECT.containsKey(left)) {
+                if (BuiltInRegistries.MOB_EFFECT.containsKey(right)) {
+                    ret.put(BuiltInRegistries.MOB_EFFECT.get(left), BuiltInRegistries.MOB_EFFECT.get(right));
                 }
                 else
                     Aetherworks.LOGGER.atError().log("Malformed output potion effect: "+split[1]);
@@ -122,10 +113,11 @@ public class AWConfig {
         return ret;
     }
 
-    private static @Nullable ITag<Block> getBlockTagFrom(ResourceLocation location) {
+    private static HolderSet.Named<Block> getBlockTagFrom(ResourceLocation location) {
         TagKey<Block> blockKey = BlockTags.create(location);
-        if (Objects.requireNonNull(ForgeRegistries.BLOCKS.tags()).isKnownTagName(blockKey)) {
-            return ForgeRegistries.BLOCKS.tags().getTag(blockKey);
+        Optional<HolderSet.Named<Block>> tag = BuiltInRegistries.BLOCK.getTag(blockKey);
+        if (tag.isPresent()) {
+            return tag.get();
         }
         return null;
     }
@@ -137,9 +129,9 @@ public class AWConfig {
                 String[] split = val.split("\\|");
                 Set<Block> blocks = new HashSet<>();
                 for (String b : split) {
-                    ResourceLocation loc = new ResourceLocation(b);
-                    if (ForgeRegistries.BLOCKS.containsKey(loc))
-                        blocks.add(ForgeRegistries.BLOCKS.getValue(loc));
+                    ResourceLocation loc = ResourceLocation.parse(b);
+                    if (BuiltInRegistries.BLOCK.containsKey(loc))
+                        blocks.add(BuiltInRegistries.BLOCK.get(loc));
                 }
                 for (Block block : blocks) {
                     if (SAME_BLOCK_SET.get(block) == null) {
@@ -157,23 +149,24 @@ public class AWConfig {
         return Objects.requireNonNullElseGet(set, HashSet::new);
     }
 
-    public static void register() {
+    public static ModConfigSpec register() {
         //registerClientConfigs();
-        registerCommonConfigs();
+        return registerCommonConfigs();
         //registerServerConfigs();
     }
 
-    private static void registerCommonConfigs() {
-        ForgeConfigSpec.Builder COMMON = new ForgeConfigSpec.Builder();
+    private static ModConfigSpec registerCommonConfigs() {
+        ModConfigSpec.Builder COMMON = new ModConfigSpec.Builder();
 
         COMMON.comment("Settings for tool parameters").push("tool");
 
         MOONSNARE_STRENGTH = COMMON.comment("How quickly do the Moonsnare jars generate ember? Set to -1 to disable. [default: 3]").defineInRange("moonsnare_strength", 3, -1, 40);
         AETHERIC_STRENGTH = COMMON.comment("How strong is the self-repair effect of aetherium tools? Set to -1 to disable. [default: 3]").defineInRange("aetheric_strength", 3, -1, 40);
         MOONGAZE_STRENGTH = COMMON.comment("How strong should each tick of Moongaze damage be? [default: 4.0]").defineInRange("moongaze_strength", 4.0, 0, 20);
-        MOONLIT_DIMENSIONS = COMMON.comment("List of dimensions that are always considered moonlit for Moonsnare containers and Aetheriuc tools.").defineListAllowEmpty("aetheric_dimensions", List.of(
+        MOONLIT_DIMENSIONS = COMMON.comment("List of dimensions that are always considered moonlit for Moonsnare containers and Aetheriuc tools.")
+                .defineListAllowEmpty("aetheric_dimensions", List.of(
                 "minecraft:the_end"
-            ), (e) -> true);
+            ), () -> "minecraft:the_end", (e) -> true);
         TOOL_EMBER_USE = COMMON.comment("Ember used when using the AOE mode on aetheric tools. [default: 4.0]").define("ember_use", 4.0);
         SAME_BLOCKS = COMMON.comment("Syntax is ( block|block|...|block ). List of sets of blocks that are considered identical for certain aetherium tool effects.")
                 .defineListAllowEmpty("same_blocks", List.of(
@@ -188,7 +181,7 @@ public class AWConfig {
                     "minecraft:crimson_stem|minecraft:crimson_hyphae",
                     "minecraft:warped_stem|minecraft:warped_hyphae",
                     "minecraft:azalea_leaves|minecraft:flowering_azalea_leaves"
-                ), a -> true);
+                ), () -> "minecraft:oak_log|minecraft:oak_wood", a -> true);
 
         AETHER_PICKAXE_RANGE = COMMON.comment("Maximum vein mine radius of the Pickaxe of the Boundless Sky. [default: 8]").defineInRange("pobs.range", 8, 0, 128);
 
@@ -216,13 +209,13 @@ public class AWConfig {
                 .defineListAllowEmpty("crown.potion_banned", List.of(
                         "minecraft:instant_health|minecraft:regeneration",
                         "minecraft:instant_damage|minecraft:wither"
-                ), AWConfig::validatePotions);
+                ), () -> "minecraft:instant_health|minecraft:regeneration", AWConfig::validatePotions);
         AUGMENT_TUNING_CYLINDER_CHANCE = COMMON.comment("Base chance (1/X) per level to drop a geode when using the Tuning Cylinder augment. [default: 32]").define("tuning_cylinder.chance", 32);
         AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DEPTH = COMMON.comment("At what depth should deep geodes start dropping?").define("tuning_cylinder.deep.depth", 0);
         AUGMENT_TUNING_CYLINDER_BIOME_DEEP_DIMENSIONS = COMMON.comment("What dimensions should be able to drop this geode?")
                 .defineListAllowEmpty("tuning_cylinder.deep.dimensions", List.of(
                         "minecraft:overworld"
-                ), a -> true);
+                ), () -> "minecraft:overworld", a -> true);
 
         COMMON.pop();
 
@@ -232,16 +225,16 @@ public class AWConfig {
 
         COMMON.pop();
 
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, COMMON.build());
+        return COMMON.build();
     }
 
     private static boolean validatePotions(final Object obj)
     {
         if (obj instanceof final String potions) {
             String[] split = potions.split("\\|");
-            ResourceLocation left = new ResourceLocation(split[0]);
-            ResourceLocation right = new ResourceLocation(split[1]);
-            return ForgeRegistries.MOB_EFFECTS.containsKey(left) && ForgeRegistries.MOB_EFFECTS.containsKey(right);
+            ResourceLocation left = ResourceLocation.parse(split[0]);
+            ResourceLocation right = ResourceLocation.parse(split[1]);
+            return BuiltInRegistries.MOB_EFFECT.containsKey(left) && BuiltInRegistries.MOB_EFFECT.containsKey(right);
         }
         return false;
     }

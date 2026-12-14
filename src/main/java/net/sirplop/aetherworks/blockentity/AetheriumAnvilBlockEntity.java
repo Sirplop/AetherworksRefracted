@@ -2,12 +2,16 @@ package net.sirplop.aetherworks.blockentity;
 
 import com.rekindled.embers.Embers;
 import com.rekindled.embers.api.tile.IExtraCapabilityInformation;
+import com.rekindled.embers.compat.legacy.capabilities.Capability;
+import com.rekindled.embers.compat.legacy.capabilities.ForgeCapabilities;
 import com.rekindled.embers.particle.GlowParticleOptions;
 import com.rekindled.embers.particle.SparkParticleOptions;
 import com.rekindled.embers.util.EmbersColors;
 import com.rekindled.embers.util.Misc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -20,11 +24,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.api.tile.ITopHammerable;
 import net.sirplop.aetherworks.recipe.AetheriumAnvilContext;
@@ -60,11 +61,11 @@ public class AetheriumAnvilBlockEntity extends BlockEntity implements IForgePart
             return 1;
         }
     };
-    public LazyOptional<IItemHandler> holder = LazyOptional.of(() -> inventory);
+
     @Override
-    public void load(CompoundTag nbt) {
-        super.load(nbt);
-        inventory.deserializeNBT(nbt.getCompound("inventory"));
+    public void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        inventory.deserializeNBT(registries, nbt.getCompound("inventory"));
         progress = nbt.getInt("progress");
         hitTimeout = nbt.getInt(("hitTimeout"));
         heatFluctuationsMemory = nbt.getFloat("heatFluctuation");
@@ -72,9 +73,9 @@ public class AetheriumAnvilBlockEntity extends BlockEntity implements IForgePart
     }
 
     @Override
-    public void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
-        nbt.put("inventory", inventory.serializeNBT());
+    public void saveAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
+        super.saveAdditional(nbt, registries);
+        nbt.put("inventory", inventory.serializeNBT(registries));
         nbt.putInt("progress", progress);
         nbt.putInt("hitTimeout", hitTimeout);
         nbt.putFloat("heatFluctuation", heatFluctuationsMemory);
@@ -82,9 +83,9 @@ public class AetheriumAnvilBlockEntity extends BlockEntity implements IForgePart
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag nbt = super.getUpdateTag();
-        nbt.put("inventory", inventory.serializeNBT());
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag nbt = super.getUpdateTag(registries);
+        nbt.put("inventory", inventory.serializeNBT(registries));
         nbt.putInt("progress", progress);
         nbt.putInt("hitTimeout", hitTimeout);
         nbt.putFloat("heatFluctuation", heatFluctuationsMemory);
@@ -97,13 +98,7 @@ public class AetheriumAnvilBlockEntity extends BlockEntity implements IForgePart
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!this.remove && cap == ForgeCapabilities.ITEM_HANDLER) {
-            return ForgeCapabilities.ITEM_HANDLER.orEmpty(cap, holder);
-        }
-        return super.getCapability(cap, side);
-    }
+
     @Override
     public boolean hasCapabilityDescription(Capability<?> capability) {
         return capability == ForgeCapabilities.ITEM_HANDLER;
@@ -115,11 +110,6 @@ public class AetheriumAnvilBlockEntity extends BlockEntity implements IForgePart
             strings.add(IExtraCapabilityInformation.formatCapability(EnumIOType.BOTH, Embers.MODID + ".tooltip.goggles.item", null));
     }
 
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        holder.invalidate();
-    }
 
     @Override
     public void setChanged() {

@@ -4,19 +4,21 @@ import com.rekindled.embers.item.EmberStorageItem;
 import com.rekindled.embers.research.ResearchBase;
 import com.rekindled.embers.research.ResearchManager;
 import net.minecraft.client.color.item.ItemColor;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.sirplop.aetherworks.AWRegistry;
+import net.sirplop.aetherworks.Aetherworks;
 import net.sirplop.aetherworks.item.AetherEmberBulbItem;
 import net.sirplop.aetherworks.research.AWResearch;
 
 public class CuriosCompat {
 
-    public static final RegistryObject<Item> AETHER_EMBER_BULB = AWRegistry.ITEMS.register("aether_ember_bulb", () -> new AetherEmberBulbItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> AETHER_EMBER_BULB = AWRegistry.ITEMS.register("aether_ember_bulb", () -> new AetherEmberBulbItem(new Item.Properties().stacksTo(1)));
 
     public static void init() {}
 
@@ -28,7 +30,7 @@ public class CuriosCompat {
     public static void initCuriosCategory() {
         ItemStack fullBulb = EmberStorageItem.withFill(CuriosCompat.AETHER_EMBER_BULB.get(), ((EmberStorageItem)CuriosCompat.AETHER_EMBER_BULB.get()).getCapacity());
 
-        AWResearch.moonsnare_bulb = new ResearchBase("aw.moonsnare_bulb", fullBulb, 5, 1).addAncestor(ResearchManager.mantle_bulb);
+        AWResearch.moonsnare_bulb = new ResearchBase(ResourceLocation.fromNamespaceAndPath(Aetherworks.MODID, "aw.moonsnare_bulb"), fullBulb, 5, 1).addAncestor(ResearchManager.mantle_bulb);
 
         ResearchManager.subCategoryBaubles.addResearch(AWResearch.moonsnare_bulb);
     }

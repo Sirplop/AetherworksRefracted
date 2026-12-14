@@ -7,6 +7,7 @@ import com.rekindled.embers.util.EmbersColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -16,11 +17,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.block.MoonlightAmplifierBlock;
 import net.sirplop.aetherworks.util.Utils;
@@ -261,7 +262,7 @@ public class PrismBlockEntity extends BlockEntity {
         return true;
     }
     @Override
-    public CompoundTag getUpdateTag() {
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("work", canWork());
         tag.putBoolean("valid", isStructureValid());
@@ -275,17 +276,11 @@ public class PrismBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(@NotNull CompoundTag pTag) {
-        super.load(pTag);
+    public void loadAdditional(@NotNull CompoundTag pTag, HolderLookup.Provider registries) {
+        super.loadAdditional(pTag, registries);
         if (pTag.contains("work"))
             canWork = pTag.getBoolean("work");
         if (pTag.contains("valid"))
             isStructureValid = pTag.getBoolean("valid");
-    }
-
-    @Override
-    public AABB getRenderBoundingBox() {
-        return new AABB(this.getBlockPos().below(3).north(4).east(4),
-                this.getBlockPos().south(4).west(4));
     }
 }

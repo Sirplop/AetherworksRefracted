@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
@@ -14,9 +15,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.sirplop.aetherworks.AWRegistry;
 import net.sirplop.aetherworks.network.MessageFluidSync;
 import net.sirplop.aetherworks.network.PacketHandler;
 import net.sirplop.aetherworks.util.Utils;
@@ -36,7 +38,7 @@ public class AWFluidNode extends AWHarvestNode {
                        @Nullable GlowParticleOptions particle, double damageChance, boolean pickup) {
         super(harvester, level, beginning, range * 1000, canHarvest, particle, damageChance);
         this.drain = pickup;
-        this.fluidHandler = new FluidHandlerItemStack(usedItem, this.range);
+        this.fluidHandler = new FluidHandlerItemStack(AWRegistry.FLUID_CONTENT_COMPONENT, usedItem, this.range);
         if (drain)
             this.targetfluid = level.getFluidState(beginning).getType();
         else
@@ -128,7 +130,7 @@ public class AWFluidNode extends AWHarvestNode {
             Block block = blockstate.getBlock();
             if (drain) { //drain
                 if (block instanceof BucketPickup bucketpickup) {
-                    val = !bucketpickup.pickupBlock(level, pos, blockstate).isEmpty();
+                    val = !bucketpickup.pickupBlock(harvester, level, pos, blockstate).isEmpty();
                 } else if (blockstate.getBlock() instanceof LiquidBlock) {
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 1 | 2);
                     val = true;
@@ -149,7 +151,7 @@ public class AWFluidNode extends AWHarvestNode {
             if (val) {
                 change += 1000;
                 if (!harvester.isCreative() && level.random.nextFloat() <= damageChance)
-                    harvester.getMainHandItem().hurt(1, level.random, (ServerPlayer) harvester);
+                    harvester.getMainHandItem().hurtAndBreak(1,(ServerPlayer) harvester, EquipmentSlot.MAINHAND);
                 if (particle != null) {
                     ((ServerLevel)level).sendParticles(particle,
                             pos.getX() + 0.5f,
@@ -167,14 +169,12 @@ public class AWFluidNode extends AWHarvestNode {
             if (drain) {
                 int amount = Math.min(fluidHandler.getTankCapacity(1), fluidHandler.getFluidInTank(1).getAmount() + change);
                 MessageFluidSync.setFluid(fluidHandler, new FluidStack(targetfluid, amount));
-                PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) harvester),
-                        new MessageFluidSync(usedItem, new FluidStack(targetfluid, amount), range));
+                PacketDistributor.sendToPlayer((ServerPlayer) harvester, new MessageFluidSync(usedItem, new FluidStack(targetfluid, amount), range));
             }
             else {
                 int amount = Math.max(0, fluidHandler.getFluidInTank(1).getAmount() - change);
                 MessageFluidSync.setFluid(fluidHandler, new FluidStack(targetfluid, amount));
-                PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) harvester),
-                        new MessageFluidSync(usedItem, new FluidStack(targetfluid, amount), range));
+                PacketDistributor.sendToPlayer((ServerPlayer) harvester, new MessageFluidSync(usedItem, new FluidStack(targetfluid, amount), range));
             }
         }
 

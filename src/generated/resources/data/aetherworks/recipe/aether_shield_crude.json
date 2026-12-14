@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "item": "aetherworks:gem_aether"
+    },
+    "I": {
+      "item": "aetherworks:ingot_aether"
+    }
+  },
+  "pattern": [
+    "III",
+    "IDI",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "aetherworks:shield_core_crude"
+  }
+}

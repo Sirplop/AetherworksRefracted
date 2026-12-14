@@ -1,5 +1,27 @@
 Changelog - Aetherworks Refracted
 =============================
+1.21.1-1.2.0
+-----------------------------
+_Additions_
+- Added sounds to the following:
+  - Aetherium Forge got looping sounds based on current heat.
+  - Forge Vents got a steam loop, and start/stop.
+  - Forge Heater got a heating loop.
+  - The tools and crown got a new toggle sound that's not the experience ding.
+- Added an armor overlay for Aetherium Plating, so you can see how much it's giving you.
+- The Forge Heater and Cooler now play some particles while they work.
+- Added a debug meteorite spawning item.
+
+_Changes_
+- Updated to 1.21.1, using Embers: Re-Ignited.
+- Hoe of the Hyalopterous Shepherd now properly deals no damage, and plays sparkles when you hit an animal.
+- The Forge Cooler now has a 10 second cooldown instead of 60 seconds (wow I really made it worthless before)
+- Overlay message now uses ember glow text.
+- Modified meteorite spawn shape, should yield more aetherium on average.
+
+_Fixes_
+- Aetheriometer counts being completely wrong when creating a meteorite outside of worldgen.
+
 1.20.1-1.1.8
 -----------------------------
 _Additions_

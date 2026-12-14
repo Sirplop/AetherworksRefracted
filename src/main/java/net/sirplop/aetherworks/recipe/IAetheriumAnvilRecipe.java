@@ -1,15 +1,11 @@
 package net.sirplop.aetherworks.recipe;
 
-import com.mojang.datafixers.util.Either;
-import com.rekindled.embers.recipe.FluidIngredient;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraftforge.items.wrapper.RecipeWrapper;
+import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
 import net.sirplop.aetherworks.AWRegistry;
 
 import java.util.List;
@@ -29,11 +25,7 @@ public interface IAetheriumAnvilRecipe extends Recipe<AetheriumAnvilContext> {
     }
 
     @Override
-    public default ItemStack getResultItem(RegistryAccess registry) {
-        return getResultItem();
-    }
-
-    public ItemStack getResultItem();
+    public ItemStack getResultItem(HolderLookup.Provider registries);
 
     public List<ItemStack> getAllResults();
 

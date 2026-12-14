@@ -4,8 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.sirplop.aetherworks.api.capabilities.IAetheriometerCap;
-import net.sirplop.aetherworks.capabilities.AetheriometerChunkCapability;
+import net.sirplop.aetherworks.attachments.AetheriometerData;
 
 public class AetheriometerUtil {
 
@@ -13,7 +12,7 @@ public class AetheriometerUtil {
         /*
             Essentially what this does is kinda what lights do, but it cuts out all the other
             chunks that could get propagated to and only does the 4 neighbor chunks to the player
-            because that's all we check. If their standing on the highest point (in the meteorite chunk),
+            because that's all we check. If they're standing on the highest point (in the meteorite chunk),
             then it returns that chunk's value instead.
          */
 
@@ -56,8 +55,7 @@ public class AetheriometerUtil {
     }
     public static int getData(Level level, ChunkPos pos) {
         if (level.hasChunk(pos.x, pos.z)) { //don't load chunks!
-            IAetheriometerCap capability = AetheriometerChunkCapability.getData(level, pos).orElseThrow(UnsupportedOperationException::new);
-            return capability.getData();
+            return AetheriometerData.get(level, pos);
         }
         return 0;
     }

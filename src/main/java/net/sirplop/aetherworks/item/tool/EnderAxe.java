@@ -9,10 +9,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 import net.sirplop.aetherworks.AWConfig;
 import net.sirplop.aetherworks.datagen.AWBlockTags;
 import net.sirplop.aetherworks.lib.OctDirection;
@@ -63,8 +66,8 @@ public class EnderAxe extends AOEEmberDiggerItem{
                     10, 0.25f, 0.25f, 0.25f, 0.1f);
 
             if (!context.getPlayer().isCreative())
-                context.getPlayer().getMainHandItem().hurt(1, context.getLevel().random, (ServerPlayer) context.getPlayer());
-
+                context.getItemInHand().hurtAndBreak(1, context.getPlayer(),
+                        context.getPlayer().getMainHandItem() == context.getItemInHand() ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             return InteractionResult.SUCCESS;
         }
 
@@ -101,7 +104,7 @@ public class EnderAxe extends AOEEmberDiggerItem{
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, net.minecraftforge.common.ToolAction toolAction) {
-        return net.minecraftforge.common.ToolActions.DEFAULT_AXE_ACTIONS.contains(toolAction);
+    public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+        return ItemAbilities.DEFAULT_AXE_ACTIONS.contains(itemAbility);
     }
 }
