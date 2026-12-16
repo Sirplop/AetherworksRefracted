@@ -19,8 +19,8 @@
             "duration": 200,
             "id": "aetherworks:moonfire",
             "neoforge:cures": [
-              "milk",
-              "protected_by_totem"
+              "protected_by_totem",
+              "milk"
             ],
             "show_icon": true
           }

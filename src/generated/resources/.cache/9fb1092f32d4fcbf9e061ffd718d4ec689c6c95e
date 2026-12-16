@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-14T01:28:46.2917308	Recipes
+// 1.21.1	2026-12-14T15:39:33.3776064	Recipes
 2848962f7dcf06ef3a8c50002570b08125bb0107 data/aetherworks/advancement/recipes/brewing/potion_gem.json
 bf950e588824b2824732896da2334f9ffa93d496 data/aetherworks/advancement/recipes/building_blocks/suevite_big_tile_convert.json
 2342297f666bf0b4b6efef0da0be28a35d902bcc data/aetherworks/advancement/recipes/building_blocks/suevite_bricks.json
@@ -126,7 +126,7 @@ cc2583bf31122a7aaf0b1b2f8d087aa7092c2c4e data/aetherworks/recipe/hoe_head_crude.
 24163a59d47a2b43ccb41d54b2dc8be4506abd10 data/aetherworks/recipe/metal_former/gem_aether_alt.json
 56afa25b3f133f4434a542f112500afcca6bd5cd data/aetherworks/recipe/metal_former/glass_aetherium.json
 a66963cea43e3bb551c25f119a40469bab5bca67 data/aetherworks/recipe/metal_former/ingot_aether.json
-04415ac4eb6f085fed2903b174ff20318509c6ec data/aetherworks/recipe/metal_former/moongaze_gem.json
+0a8d01e2721c6f01dd8f57854426374961c4231f data/aetherworks/recipe/metal_former/moongaze_gem.json
 8f8f79f1c1eb9a807089f3aef915675661821693 data/aetherworks/recipe/metal_former/plate_aether.json
 9310ac3fb41305157368619dc5cc6f87e2b90fb3 data/aetherworks/recipe/metal_former_block.json
 2c347336fdeced916ad960cefd09a195f8efaef1 data/aetherworks/recipe/mixing/aether_gas.json
