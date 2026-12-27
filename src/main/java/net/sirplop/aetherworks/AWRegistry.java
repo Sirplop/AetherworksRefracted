@@ -173,7 +173,6 @@ public class AWRegistry {
     public static final DeferredItem<Item> HOE_HONEY = ITEMS.register("hoe_honey", () -> new HoneyHoe(new Item.Properties().rarity(Rarity.RARE)));
     public static final DeferredItem<Item> HOE_AMETHYST = ITEMS.register("hoe_amethyst", () -> new AmethystHoe(new Item.Properties().rarity(Rarity.RARE)));
 
-    // durability() already implies a max stack size of 1 in 1.21; defaultDurability() no longer exists.
     public static final DeferredItem<Item> CROSSBOW_QUARTZ = ITEMS.register("crossbow_quartz", () -> new AetherCrossbowQuartz(new Item.Properties().rarity(Rarity.RARE).durability(AetheriumTiers.AETHERIUM.getUses())));
     public static final DeferredItem<Item> CROSSBOW_MAGMA = ITEMS.register("crossbow_magma", () -> new AetherCrossbowMagma(new Item.Properties().rarity(Rarity.RARE).durability(AetheriumTiers.AETHERIUM.getUses())));
 
@@ -389,12 +388,6 @@ public class AWRegistry {
                     })
                     .build());
 
-    //Enchantments
-    // In 1.21 enchantments are data-driven (data/aetherworks/enchantment/aetheric.json) and no longer
-    // registered through a DeferredRegister. AethericEnchantment's behavior has to be rebuilt as
-    // enchantment effect components (or custom EnchantmentEffectComponentType / EnchantmentEntityEffect
-    // types registered in their own registers) and the JSON generated via datagen.
-
     //Entities
     public static final DeferredHolder<EntityType<?>, EntityType<DummyArmorLoaderEntity>> DUMMY_LOADER = registerEntity("dummy_loader", EntityType.Builder.<DummyArmorLoaderEntity>of(DummyArmorLoaderEntity::new, MobCategory.MISC).sized(0.0F, 0F));
 
@@ -461,7 +454,6 @@ public class AWRegistry {
         });
     }
 
-    // ParticleOptions.Deserializer is gone; particle types now need a MapCodec and a StreamCodec.
     public static <T extends ParticleOptions> DeferredHolder<ParticleType<?>, ParticleType<T>> registerParticle(String name, boolean overrideLimiter, MapCodec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec) {
         return PARTICLE_TYPES.register(name, () -> new ParticleType<T>(overrideLimiter) {
             @Override
@@ -555,8 +547,6 @@ public class AWRegistry {
             this.name = name;
             this.block = block;
             if (stairs) {
-                // StairBlock now takes a BlockState rather than a Supplier. The base block is registered
-                // earlier in the same register, so it is bound by the time this supplier runs.
                 this.stairs = BLOCKS.register(name + "_stairs", () ->
                         new StairBlock(block.get().defaultBlockState(), properties));
                 this.stairsItem = registerBlockItem(name + "_stairs", this.stairs);
