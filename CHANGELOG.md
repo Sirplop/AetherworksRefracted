@@ -3,7 +3,6 @@ Changelog - Aetherworks Refracted
 
 1.21.1-1.2.1
 -----------------------------
-
 _Changes_
 - Updated Chinese translation. (ChuijkYahus continues to be the absolute GOAT)
 
