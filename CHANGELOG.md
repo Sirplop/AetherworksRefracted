@@ -1,5 +1,16 @@
 Changelog - Aetherworks Refracted
 =============================
+
+1.21.1-1.2.1
+-----------------------------
+
+_Changes_
+- Updated Chinese translation. (ChuijkYahus continues to be the absolute GOAT)
+
+_Fixes_
+- Fixed dedicated server crash.
+- Fixed the forge anvil, tool forge, and metal former not dropping their inventories properly on break.
+
 1.21.1-1.2.0
 -----------------------------
 _Additions_
