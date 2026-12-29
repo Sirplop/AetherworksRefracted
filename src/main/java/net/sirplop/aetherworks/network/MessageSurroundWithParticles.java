@@ -60,7 +60,6 @@ public class MessageSurroundWithParticles implements CustomPacketPayload {
         return new MessageSurroundWithParticles(buf.readBlockPos(), buf.readInt(), buf.readVector3f());
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void handle(MessageSurroundWithParticles msg, IPayloadContext ctx) {
         Level level = ctx.player().level();
 

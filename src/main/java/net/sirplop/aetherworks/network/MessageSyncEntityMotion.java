@@ -63,7 +63,6 @@ public class MessageSyncEntityMotion implements CustomPacketPayload {
         return new MessageSyncEntityMotion(buf.readInt(), buf.readVector3f(), buf.readFloat(), buf.readFloat());
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void handle(MessageSyncEntityMotion msg, IPayloadContext ctx) {
         Entity ent = ctx.player().level().getEntity(msg.syncTarget);
         ent.setDeltaMovement(new Vec3(msg.deltaMotion.x, msg.deltaMotion.y, msg.deltaMotion.z));

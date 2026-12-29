@@ -52,7 +52,6 @@ public class MessageShieldParticle implements CustomPacketPayload {
         this.rotY = rotY;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void handle(MessageShieldParticle msg, IPayloadContext ctx) {
         Level level = ctx.player().level();
 
